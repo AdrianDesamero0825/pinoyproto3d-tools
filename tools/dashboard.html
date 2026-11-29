@@ -150,7 +150,7 @@
     const trackerQuotedTotal = (tracker) => Number(tracker.quoted_amount || 0) || recordTotal(tracker.quotation || {});
     const trackerPaidTotal = (tracker) => Number(tracker.paid_amount || 0);
     const trackerBalance = (tracker) => Math.max(trackerQuotedTotal(tracker) - trackerPaidTotal(tracker), 0);
-    const isValidatedTracker = (tracker) => ["Paid Downpayment", "Paid Fullpayment"].includes(tracker.stage);
+    const isValidatedTracker = (tracker) => ["Paid Downpayment", "Paid Fullpayment", "In production", "For delivery", "Completed"].includes(tracker.stage);
     function renderBreakdown(elementId, values) {
       const element = document.getElementById(elementId);
       const entries = Object.entries(values).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -200,7 +200,7 @@
     async function loadDashboard() {
       const [{ data, error }, { data: trackers, error: trackerError }] = await Promise.all([
         supabaseClient.from("quotations").select("quotation_number,project_name,customer_name,quotation_date,items,images,created_at,tracker_id").order("created_at", { ascending:false }),
-        supabaseClient.from("customer_trackers").select("customer_name,project_name,stage,quoted_amount,paid_amount,updated_at").order("updated_at", { ascending:false })
+        supabaseClient.from("customer_trackers").select("id,customer_name,project_name,stage,quoted_amount,paid_amount,updated_at").order("updated_at", { ascending:false })
       ]);
       if (error) {
         statusElement.textContent = `Could not load quotation statistics: ${error.message}`;
@@ -214,13 +214,15 @@
       }
       const quotations = data || [];
       const latestByMatch = new Map();
+      const latestByTracker = new Map();
       quotations.forEach((quotation) => {
         const key = `${String(quotation.customer_name || "").trim().toLowerCase()}|${String(quotation.project_name || "").trim().toLowerCase()}`;
         if (!latestByMatch.has(key)) latestByMatch.set(key, quotation);
+        if (quotation.tracker_id && !latestByTracker.has(quotation.tracker_id)) latestByTracker.set(quotation.tracker_id, quotation);
       });
       const trackerRecords = (trackers || []).map((tracker) => ({
         ...tracker,
-        quotation: latestByMatch.get(`${String(tracker.customer_name || "").trim().toLowerCase()}|${String(tracker.project_name || "").trim().toLowerCase()}`) || null
+        quotation: latestByTracker.get(tracker.id) || latestByMatch.get(`${String(tracker.customer_name || "").trim().toLowerCase()}|${String(tracker.project_name || "").trim().toLowerCase()}`) || null
       }));
       renderDashboard(quotations, trackerRecords);
     }

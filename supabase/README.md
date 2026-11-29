@@ -34,7 +34,13 @@ Apply `migrations/20261118040000_tracker_keys.sql` and `migrations/2026111805000
 
 Apply `migrations/20261118060000_remove_legacy_public_policies.sql` after the payment migration. It removes legacy anonymous quotation and tracker policies that would otherwise combine with the enterprise policies through PostgreSQL's permissive OR behavior. After this migration, unauthenticated users cannot read or create business records.
 
-Apply `migrations/20261118070000_atomic_quotation_workflow.sql` last. The quotation maker sends the quotation payload to one transactional security-definer function that creates the quotation, project, tracker, and revision linkage together. Any failure rolls back the complete workflow instead of leaving an orphan quotation. The previous two-step synchronization RPC is no longer executable by authenticated clients.
+Apply `migrations/20261118070000_atomic_quotation_workflow.sql` after the legacy-policy cleanup. The quotation maker sends the quotation payload to one transactional security-definer function that creates the quotation, project, tracker, and revision linkage together. Any failure rolls back the complete workflow instead of leaving an orphan quotation. The previous two-step synchronization RPC is no longer executable by authenticated clients.
+
+Apply `migrations/20261129100000_payment_ledger_integrity.sql` after the atomic quotation workflow. It imports any tracker-paid amounts missing from the ledger as opening balances with no invented payment date, makes payment rows append-only, prevents direct edits to tracker paid totals, and adds an idempotent transaction for recording payments, refunds, and admin adjustments. The migration stops with an explicit error if historical linked ledger totals exceed a tracker total or a legacy payment cannot be linked to exactly one tracker; reconcile that data before retrying.
+
+After this migration, authenticated clients can read payment history but cannot insert, update, delete, or truncate ledger rows directly; payment changes must use the guarded RPC.
+
+Deploy the updated Customer Tracker page before applying the payment-ledger migration. The old page writes cumulative totals directly; the migration intentionally rejects those writes. The updated page records each payment separately and uses the database transaction for both ledger entries and tracker totals.
 
 The migration is designed to preserve existing records. Review the generated project list before deleting or merging any duplicates.
 
@@ -42,4 +48,4 @@ The migration is designed to preserve existing records. Review the generated pro
 npx supabase db push
 ```
 
-Do not run the migration repeatedly by copying fragments into production. Use the migration history so it is applied exactly once.
+Before applying, verify the target project's migration history matches its actual schema. If objects were created manually or the history is missing/out of sync, stop and reconcile the migration baseline before running `db push`; do not replay old migrations or copy fragments into production. Apply each migration exactly once through the reviewed migration history.

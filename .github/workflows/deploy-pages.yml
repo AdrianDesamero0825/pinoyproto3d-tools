@@ -34,7 +34,7 @@ jobs:
           cp index.html _site/
           cp -R assets tools _site/
           touch _site/.nojekyll
-          if [ -f CNAME ]; then cp CNAME _site/; fi
+          cp CNAME _site/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
