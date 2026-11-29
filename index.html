@@ -78,6 +78,74 @@
     .admin-user { color:#8ee0a4; font-size:13px; }
     .admin-status { flex:1 0 100%; min-height:20px; margin:0; color:var(--muted); font-size:13px; }
     .admin-status.error { color:#ff9a9a; }
+    .deadline-toggle {
+      position:fixed; right:22px; bottom:22px; z-index:20; display:flex; align-items:center; gap:9px;
+      padding:11px 15px; border:1px solid rgba(255,179,122,.45); border-radius:999px; color:var(--ink);
+      background:var(--color-panel-raised); box-shadow:var(--shadow); font:inherit; font-size:13px; font-weight:800; cursor:pointer;
+    }
+    .deadline-toggle:hover, .deadline-toggle[aria-expanded="true"] { border-color:var(--orange); background:#25364b; }
+    .deadline-toggle svg { width:18px; height:18px; color:#ffb37a; }
+    .deadline-count {
+      display:grid; min-width:20px; height:20px; place-items:center; padding:0 5px; border-radius:999px;
+      color:#fff; background:var(--orange); font-size:11px; line-height:1;
+    }
+    .deadline-count[hidden] { display:none; }
+    .deadline-count.has-overdue { background:#b84b4b; }
+    .deadline-panel {
+      position:fixed; right:22px; bottom:78px; z-index:21; width:min(352px, calc(100vw - 28px));
+      max-height:min(610px, calc(100dvh - 100px)); overflow:auto; padding:17px;
+      border:1px solid var(--line); border-radius:16px; color:var(--ink);
+      background:var(--color-navigation); box-shadow:0 18px 48px rgba(0,0,0,.42);
+    }
+    .deadline-panel[hidden] { display:none; }
+    .deadline-panel-header, .deadline-month-heading, .deadline-list-heading {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .deadline-panel-header h2 { margin:0; font-size:17px; }
+    .deadline-panel-header p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+    .deadline-icon-button {
+      display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; padding:0;
+      border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--color-panel);
+      font:inherit; font-size:18px; cursor:pointer;
+    }
+    .deadline-month-heading { margin-top:17px; }
+    .deadline-month-heading h3 { margin:0; font-size:15px; }
+    .deadline-month-actions { display:flex; gap:6px; }
+    .deadline-month-actions .deadline-icon-button { width:30px; height:30px; font-size:16px; }
+    .deadline-weekdays, .deadline-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); text-align:center; }
+    .deadline-weekdays { margin-top:10px; color:var(--muted); font-size:10px; font-weight:800; }
+    .deadline-days { gap:3px 0; margin-top:5px; }
+    .deadline-day {
+      position:relative; display:grid; min-width:0; height:36px; place-items:center; justify-self:center;
+      width:36px; padding:0; border:1px solid transparent; border-radius:50%; color:var(--ink);
+      background:transparent; font:inherit; font-size:12px; cursor:pointer;
+    }
+    .deadline-day:hover { background:var(--color-panel-raised); }
+    .deadline-day.is-outside { color:#708096; }
+    .deadline-day.is-today { border-color:var(--orange); }
+    .deadline-day.is-selected { color:#fff; background:var(--orange); }
+    .deadline-day.has-deadline::after {
+      position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:#ffb37a; content:"";
+    }
+    .deadline-day.is-selected.has-deadline::after { background:#fff; }
+    .deadline-list-heading { margin-top:15px; padding-top:13px; border-top:1px solid var(--line); }
+    .deadline-list-heading h3 { margin:0; font-size:13px; }
+    .deadline-upcoming-button {
+      padding:4px 7px; border:1px solid transparent; border-radius:7px; color:#ffb37a;
+      background:transparent; font:inherit; font-size:11px; font-weight:700; cursor:pointer;
+    }
+    .deadline-items { display:grid; gap:8px; margin:10px 0 0; padding:0; list-style:none; }
+    .deadline-item { display:grid; grid-template-columns:4px minmax(0,1fr); gap:10px; align-items:stretch; }
+    .deadline-item-mark { border-radius:5px; background:var(--orange); }
+    .deadline-item.is-overdue .deadline-item-mark { background:#e06464; }
+    .deadline-item-content { min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--color-panel); }
+    .deadline-item-title { overflow:hidden; color:var(--ink); font-size:12px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+    .deadline-item-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; margin-top:3px; color:var(--muted); font-size:11px; }
+    .deadline-item-when { color:#ffb37a; font-weight:700; }
+    .deadline-item.is-overdue .deadline-item-when { color:#ff9a9a; }
+    .deadline-message { margin:12px 0 2px; color:var(--muted); font-size:12px; line-height:1.5; }
+    .deadline-message.is-error { color:#ff9a9a; }
+    .deadline-message a { color:#ffb37a; }
     @media (max-width: 700px) {
       .app { display: block; }
       nav { position:static; display: flex; height:auto; min-height:0; align-items: center; gap: 10px; padding: var(--space-nav-mobile-block) var(--space-4); border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
@@ -90,6 +158,8 @@
       .workspace-main { min-height:calc(100dvh - 64px); padding:0; }
       .home-view { padding:28px 20px 42px; }
       .tools-grid { grid-template-columns: 1fr; margin-top: 34px; }
+      .deadline-toggle { right:14px; bottom:14px; }
+      .deadline-panel { right:14px; bottom:70px; max-height:calc(100dvh - 84px); }
     }
 
     @media (min-width: 701px) { .app > nav { grid-column:1; width:var(--layout-sidebar-width); } .app > main { grid-column:2; } }
@@ -201,11 +271,46 @@
       <iframe class="tool-frame" id="toolFrame" title="Selected production tool" hidden></iframe>
     </main>
   </div>
+  <button class="deadline-toggle" id="deadlineToggle" type="button" aria-expanded="false" aria-controls="deadlinePanel" aria-label="Open deadline calendar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01"></path>
+    </svg>
+    <span>Deadlines</span>
+    <span class="deadline-count" id="deadlineCount" aria-hidden="true" hidden></span>
+  </button>
+  <section class="deadline-panel" id="deadlinePanel" role="dialog" aria-modal="false" aria-labelledby="deadlineTitle" hidden>
+    <header class="deadline-panel-header">
+      <div>
+        <h2 id="deadlineTitle">Deadline calendar</h2>
+        <p id="deadlineSummary">Loading deadlines…</p>
+      </div>
+      <button class="deadline-icon-button" id="deadlineClose" type="button" aria-label="Close deadline calendar">×</button>
+    </header>
+    <div class="deadline-month-heading">
+      <h3 id="deadlineMonth" aria-live="polite"></h3>
+      <div class="deadline-month-actions">
+        <button class="deadline-icon-button" id="deadlinePrevious" type="button" aria-label="Previous month">‹</button>
+        <button class="deadline-icon-button" id="deadlineNext" type="button" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <div class="deadline-weekdays" aria-hidden="true">
+      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+    </div>
+    <div class="deadline-days" id="deadlineDays" role="group" aria-label="Calendar dates"></div>
+    <div class="deadline-list-heading">
+      <h3 id="deadlineListTitle">Upcoming deadlines</h3>
+      <button class="deadline-upcoming-button" id="deadlineUpcoming" type="button" hidden>Show upcoming</button>
+    </div>
+    <ul class="deadline-items" id="deadlineItems"></ul>
+    <p class="deadline-message" id="deadlineMessage" aria-live="polite"></p>
+  </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/admin-session-timeout.js"></script>
   <script src="assets/js/app-shell.js"></script>
+  <script src="assets/js/deadline-calendar.js"></script>
   <script>
     const supabaseClient = window.createAdminSupabaseClient();
+    window.initializeDeadlineCalendar(supabaseClient);
     window.installAdminSessionTimeout(supabaseClient);
     const loginForm = document.getElementById("adminLoginForm");
     const emailInput = document.getElementById("adminEmail");
