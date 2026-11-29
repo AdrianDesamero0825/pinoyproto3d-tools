@@ -42,6 +42,14 @@ After this migration, authenticated clients can read payment history but cannot 
 
 Deploy the updated Customer Tracker page before applying the payment-ledger migration. The old page writes cumulative totals directly; the migration intentionally rejects those writes. The updated page records each payment separately and uses the database transaction for both ledger entries and tracker totals.
 
+## Business workflow access hardening
+
+Apply `migrations/20261129110000_business_workflow_access_hardening.sql` after the payment-ledger migration. It removes legacy quotation mutation policies and narrows execution privileges for business workflow and membership functions.
+
+Apply `migrations/20261129120000_business_table_privilege_cleanup.sql` after the access-hardening migration. It removes table privileges that browser roles do not need, including `TRUNCATE`.
+
+These migrations change database access. Inspect the live policies, grants, function dependencies, and migration history before applying them, then verify the intended anonymous, member, operator, admin, and owner behavior.
+
 The migration is designed to preserve existing records. Review the generated project list before deleting or merging any duplicates.
 
 ```powershell
@@ -49,3 +57,15 @@ npx supabase db push
 ```
 
 Before applying, verify the target project's migration history matches its actual schema. If objects were created manually or the history is missing/out of sync, stop and reconcile the migration baseline before running `db push`; do not replay old migrations or copy fragments into production. Apply each migration exactly once through the reviewed migration history.
+
+## Customer inquiry intake
+
+The customer form writes to `public.customer_inquiries` through the `customer-inquiry` Edge Function. Anonymous users have no table read or write grants. The function validates the form, verifies Cloudflare Turnstile server-side, applies the private rate limit, and inserts through the server-side Supabase key. Active business members can read the queue in Customer Tracker; only admins can update inquiry status.
+
+After reconciling the project's migration history and applying the business workflow hardening and privilege-cleanup migrations above, apply `migrations/20261129130000_customer_inquiries.sql`, `migrations/20261129140000_customer_inquiry_submission.sql`, `migrations/20261129150000_customer_inquiry_service_offers.sql`, and `migrations/20261129160000_customer_inquiry_file_uploads.sql` in filename order. The service-offers migration updates allowed labels to match the form. The file-uploads migration adds the uploaded-file metadata and private storage bucket; apply it before accepting inquiries that include uploaded files. Configure the Turnstile site key for `pinoyproto3d.stream` and `www.pinoyproto3d.stream`, set `TURNSTILE_SECRET_KEY` in Supabase Edge Function secrets, and deploy both `customer-inquiry` and `customer-inquiry-upload`. The form's public Turnstile site key belongs in the `turnstile-site-key` meta tag in `customer/inquiry.html`; it is not a secret. The secret key must never be added to that page or committed to the repository.
+
+`supabase/config.toml` disables JWT verification for this public function. This is intentional: the function separately checks the website origin and publishable API key, validates a single-use Turnstile token, and enforces the rate limit before saving. Do not grant anonymous access to the inquiry table as a workaround for a function failure.
+
+After those inquiry migrations, apply `migrations/20261129170000_filament_inventory.sql`. It creates whole-spool inventory with browser-role access restricted to admins. Deploy `available-filament-colors` and the updated `customer-inquiry` function together with the updated customer page: the public availability function returns only color names and swatches for positive-stock rows, and inquiry submission rechecks each selected color against current stock. Customers never receive the spool quantities. The availability function also has JWT verification disabled in `supabase/config.toml`; it independently checks the allowed website origin and publishable API key, then reads inventory with its server-only key. Do not deploy the migration or functions until migration history and target environment are reconciled as described above.
+
+These are repository changes only. Do not apply the migrations or deploy the functions until the live migration history, Turnstile site key/secret, and target environment have been reviewed.

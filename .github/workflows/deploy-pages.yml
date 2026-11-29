@@ -31,7 +31,8 @@ jobs:
       - name: Stage public website files
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp customer/index.html _site/index.html
+          cp customer/inquiry.html _site/inquiry.html
           cp -R assets tools _site/
           touch _site/.nojekyll
           cp CNAME _site/

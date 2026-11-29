@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filament Inventory | PinoyProto 3D</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--color-text); background:var(--color-page); font:14px/1.5 var(--font-ui); }
+    .app { display:grid; grid-template-columns:var(--layout-sidebar-width) minmax(0,1fr); min-height:100vh; }
+    nav { position:fixed; inset:0 auto 0 0; z-index:2; display:flex; width:var(--layout-sidebar-width); flex-direction:column; gap:8px; overflow-y:auto; padding:var(--space-nav-block) var(--space-4); border-right:1px solid var(--color-border); background:var(--color-navigation); }
+    .brand { margin:0 8px; color:var(--color-accent); font-size:13px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+    .brand-subtitle { margin:0 8px 12px; color:var(--color-muted); font-size:12px; }
+    .return-link,.customer-site-link { margin:0 8px 8px; color:var(--color-muted); font-weight:700; text-decoration:none; }
+    .nav-label { margin:16px 8px 4px; color:var(--color-muted); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .tool-link { display:block; padding:10px 12px; border:1px solid transparent; border-radius:10px; color:var(--color-text); text-decoration:none; }
+    .tool-link:hover,.tool-link:focus-visible,.tool-link[aria-current="page"] { border-color:rgba(255,114,0,.45); background:rgba(255,114,0,.12); outline:none; }
+    main { grid-column:2; width:min(100%,1180px); padding:clamp(24px,4vw,48px); }
+    h1 { margin:0 0 8px; font-size:clamp(30px,5vw,44px); letter-spacing:-.05em; }
+    h2 { margin:0 0 14px; font-size:18px; }
+    .intro,.status,.help { color:var(--color-muted); }
+    .intro { max-width:760px; margin:0 0 28px; }
+    .admin-panel,.panel { padding:18px; border:1px solid var(--color-border); border-radius:var(--radius-card); background:var(--color-panel-translucent); }
+    .admin-panel { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:18px; }
+    .admin-panel p { flex:1 1 300px; margin:0; }
+    .inventory-workspace { display:grid; grid-template-columns:minmax(260px,.75fr) minmax(0,1.25fr); gap:18px; align-items:start; }
+    .inventory-workspace[hidden] { display:none; }
+    .inventory-form { display:grid; gap:14px; }
+    label { display:grid; gap:6px; font-weight:700; }
+    input { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--color-border); border-radius:8px; color:var(--color-text); background:var(--color-control-bg); font:inherit; }
+    input[type="color"] { padding:4px; cursor:pointer; }
+    input:focus-visible,button:focus-visible,a:focus-visible { outline:2px solid #70c4ff; outline-offset:2px; }
+    .form-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    button { min-height:40px; padding:9px 13px; border:0; border-radius:8px; color:#fff; background:var(--color-accent); font:inherit; font-weight:800; cursor:pointer; }
+    button.secondary { color:var(--color-text); background:var(--color-panel-raised); }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .status { min-height:1.5em; margin:12px 0 0; }
+    .status.error { color:#ff9b91; }
+    .status.success { color:#8ee0a4; }
+    .help { margin:0; font-size:12px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; }
+    th,td { padding:11px 9px; border-bottom:1px solid var(--color-border); vertical-align:middle; }
+    th { color:var(--color-muted); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+    .color-cell { display:flex; min-width:150px; align-items:center; gap:10px; font-weight:750; }
+    .swatch { width:24px; height:24px; flex:none; border:1px solid rgba(255,255,255,.4); border-radius:50%; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    .stock-state { display:inline-block; padding:3px 8px; border-radius:99px; font-size:11px; font-weight:800; white-space:nowrap; }
+    .stock-state.available { color:#9ce3ad; background:rgba(45,150,76,.18); }
+    .stock-state.empty { color:#ffc18c; background:rgba(180,93,30,.18); }
+    .edit-button { min-height:34px; padding:6px 10px; color:var(--color-text); background:var(--color-panel-raised); }
+    .empty { padding:24px 12px; color:var(--color-muted); text-align:center; }
+    @media (max-width:760px) {
+      .app { display:block; }
+      nav { position:static; width:100%; height:auto; flex-direction:row; align-items:center; gap:10px; padding:var(--space-nav-mobile-block) var(--space-4); overflow-x:auto; }
+      .brand { flex:none; margin:0; }
+      .brand-subtitle,.nav-label { display:none; }
+      .return-link,.customer-site-link { flex:none; margin:0; white-space:nowrap; }
+      .tool-link { flex:none; white-space:nowrap; }
+      main { padding:30px 16px; }
+      .inventory-workspace { grid-template-columns:minmax(0,1fr); }
+      .admin-panel { align-items:flex-start; }
+    }
+  </style>
+  <link rel="stylesheet" href="../assets/css/design-system.css">
+</head>
+<body>
+  <div class="app">
+    <nav aria-label="Tool navigation">
+      <p class="brand">PinoyProto 3D</p>
+      <p class="brand-subtitle">Production tools</p>
+      <a class="return-link" href="index.html">Workspace home</a>
+      <a class="customer-site-link" href="../index.html">Customer site</a>
+      <p class="nav-label">Tools</p>
+      <a class="tool-link" href="filament-inventory.html" aria-current="page">Filament Inventory</a>
+    </nav>
+    <main>
+      <header>
+        <p class="eyebrow">Production tools</p>
+        <h1>Filament inventory</h1>
+        <p class="intro">Track your color stock by whole spools. Only colors with at least one spool will appear as options in the customer inquiry form; customers will not see your quantities.</p>
+      </header>
+      <section class="admin-panel" aria-label="Admin session">
+        <p id="adminStatus" class="status" aria-live="polite">Checking admin access…</p>
+        <button id="logoutButton" class="secondary" type="button" hidden>Log out</button>
+      </section>
+      <div class="inventory-workspace" id="inventoryWorkspace" hidden>
+        <section class="panel" aria-labelledby="inventoryFormHeading">
+          <h2 id="inventoryFormHeading">Add a filament color</h2>
+          <form id="inventoryForm" class="inventory-form">
+            <input id="inventoryId" type="hidden">
+            <label for="colorName">Color name<input id="colorName" maxlength="80" required placeholder="e.g. Matte Black"></label>
+            <label for="colorHex">Color swatch<input id="colorHex" type="color" value="#202020" required></label>
+            <label for="spoolsAvailable">Spools available<input id="spoolsAvailable" type="number" min="0" step="1" value="0" required></label>
+            <p class="help">Set stock to 0 to keep this color in your inventory but hide it from customer choices.</p>
+            <div class="form-actions">
+              <button id="saveButton" type="submit">Add color</button>
+              <button id="cancelEditButton" class="secondary" type="button" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <p id="formStatus" class="status" aria-live="polite"></p>
+        </section>
+        <section class="panel" aria-labelledby="inventoryListHeading">
+          <h2 id="inventoryListHeading">Stock by color</h2>
+          <p id="inventoryStatus" class="status" aria-live="polite">Loading inventory…</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Color</th><th scope="col">Spools</th><th scope="col">Inquiry availability</th><th scope="col" aria-label="Actions"></th></tr></thead>
+              <tbody id="inventoryRows"></tbody>
+            </table>
+            <p id="inventoryEmpty" class="empty" hidden>No filament colors yet. Add one to start tracking stock.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/admin-session-timeout.js"></script>
+  <script>
+    const supabaseClient = window.createAdminSupabaseClient();
+    window.installAdminSessionTimeout(supabaseClient);
+    const adminStatus = document.getElementById("adminStatus");
+    const logoutButton = document.getElementById("logoutButton");
+    const inventoryWorkspace = document.getElementById("inventoryWorkspace");
+    const inventoryForm = document.getElementById("inventoryForm");
+    const inventoryRows = document.getElementById("inventoryRows");
+    const inventoryStatus = document.getElementById("inventoryStatus");
+    const inventoryEmpty = document.getElementById("inventoryEmpty");
+    const formStatus = document.getElementById("formStatus");
+    const inventoryId = document.getElementById("inventoryId");
+    const colorNameInput = document.getElementById("colorName");
+    const colorHexInput = document.getElementById("colorHex");
+    const spoolsInput = document.getElementById("spoolsAvailable");
+    const saveButton = document.getElementById("saveButton");
+    const cancelEditButton = document.getElementById("cancelEditButton");
+    let activeSession = null;
+    let accessCheck = 0;
+    let inventory = [];
+
+    function setStatus(element, message, type = "") {
+      element.textContent = message;
+      element.className = `status${type ? ` ${type}` : ""}`;
+    }
+
+    function renderInventory() {
+      inventoryRows.replaceChildren();
+      inventoryEmpty.hidden = inventory.length > 0;
+      for (const item of inventory) {
+        const row = document.createElement("tr");
+        const colorCell = document.createElement("td");
+        const colorLabel = document.createElement("span");
+        const swatch = document.createElement("span");
+        colorCell.className = "color-cell";
+        swatch.className = "swatch";
+        swatch.style.backgroundColor = item.color_hex;
+        swatch.setAttribute("aria-hidden", "true");
+        colorLabel.textContent = item.color_name;
+        colorCell.append(swatch, colorLabel);
+
+        const quantityCell = document.createElement("td");
+        quantityCell.textContent = `${item.spools_available} ${item.spools_available === 1 ? "spool" : "spools"}`;
+
+        const availabilityCell = document.createElement("td");
+        const availability = document.createElement("span");
+        const isAvailable = item.spools_available > 0;
+        availability.className = `stock-state ${isAvailable ? "available" : "empty"}`;
+        availability.textContent = isAvailable ? "Shown to customers" : "Hidden (out of stock)";
+        availabilityCell.append(availability);
+
+        const actionCell = document.createElement("td");
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-button";
+        editButton.dataset.editId = item.id;
+        editButton.textContent = "Edit";
+        actionCell.append(editButton);
+        row.append(colorCell, quantityCell, availabilityCell, actionCell);
+        inventoryRows.append(row);
+      }
+    }
+
+    async function loadInventory() {
+      if (!activeSession) return;
+      setStatus(inventoryStatus, "Loading inventory…");
+      try {
+        const { data, error } = await supabaseClient
+          .from("filament_inventory")
+          .select("id, color_name, color_hex, spools_available")
+          .order("color_name", { ascending: true });
+        if (error) {
+          inventory = [];
+          renderInventory();
+          setStatus(inventoryStatus, `Could not load filament inventory: ${error.message}`, "error");
+          return;
+        }
+        if (!data) {
+          inventory = [];
+          renderInventory();
+          setStatus(inventoryStatus, "Could not load filament inventory: no data was returned.", "error");
+          return;
+        }
+        inventory = data;
+        renderInventory();
+        setStatus(inventoryStatus, `${inventory.length} color${inventory.length === 1 ? "" : "s"} in inventory.`);
+      } catch (error) {
+        inventory = [];
+        renderInventory();
+        const message = error instanceof Error ? error.message : "Unexpected error.";
+        setStatus(inventoryStatus, `Could not load filament inventory: ${message}`, "error");
+      }
+    }
+
+    function resetForm() {
+      inventoryForm.reset();
+      inventoryId.value = "";
+      colorHexInput.value = "#202020";
+      spoolsInput.value = "0";
+      saveButton.textContent = "Add color";
+      cancelEditButton.hidden = true;
+      setStatus(formStatus, "");
+    }
+
+    function setAdminState(nextSession) {
+      activeSession = nextSession;
+      const checkId = ++accessCheck;
+      logoutButton.hidden = !nextSession;
+      inventoryWorkspace.hidden = true;
+      if (!nextSession) {
+        setStatus(adminStatus, "Sign in from the workspace home. Filament inventory is admin-only.");
+        setStatus(inventoryStatus, "");
+        return;
+      }
+
+      setStatus(adminStatus, `Checking administrator access for ${nextSession.user.email}…`);
+      window.setTimeout(async () => {
+        try {
+          const { data, error } = await supabaseClient.rpc("is_business_admin");
+          if (checkId !== accessCheck) return;
+          if (error) {
+            setStatus(adminStatus, `Could not verify admin access: ${error.message}`, "error");
+            return;
+          }
+          if (data !== true) {
+            resetForm();
+            setStatus(adminStatus, "Filament inventory is available to business admins only.");
+            return;
+          }
+          inventoryWorkspace.hidden = false;
+          setStatus(adminStatus, `Signed in as ${nextSession.user.email || "account"}.`);
+          await loadInventory();
+        } catch (error) {
+          if (checkId !== accessCheck) return;
+          const message = error instanceof Error ? error.message : "Unexpected error.";
+          setStatus(adminStatus, `Could not verify admin access: ${message}`, "error");
+        }
+      }, 0);
+    }
+
+    inventoryForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!activeSession) return;
+      const rowId = inventoryId.value;
+      const record = {
+        color_name: colorNameInput.value.trim(),
+        color_hex: colorHexInput.value,
+        spools_available: Number(spoolsInput.value),
+      };
+      if (!Number.isSafeInteger(record.spools_available) || record.spools_available < 0 || record.spools_available > 2147483647) {
+        setStatus(formStatus, "Enter a whole-spool quantity between 0 and 2,147,483,647.", "error");
+        return;
+      }
+      saveButton.disabled = true;
+      setStatus(formStatus, rowId ? "Updating stock…" : "Adding color…");
+      try {
+        const result = rowId
+          ? await supabaseClient.from("filament_inventory").update(record).eq("id", rowId)
+          : await supabaseClient.from("filament_inventory").insert(record);
+        if (result.error) {
+          const message = result.error.code === "23505"
+            ? "That color name already exists. Edit the existing entry instead."
+            : `Could not save inventory: ${result.error.message}`;
+          setStatus(formStatus, message, "error");
+          return;
+        }
+        resetForm();
+        setStatus(formStatus, "Inventory saved.", "success");
+        await loadInventory();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unexpected error.";
+        setStatus(formStatus, `Could not save inventory: ${message}`, "error");
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    cancelEditButton.addEventListener("click", resetForm);
+    inventoryRows.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-edit-id]");
+      if (!button) return;
+      const item = inventory.find((entry) => entry.id === button.dataset.editId);
+      if (!item) return;
+      inventoryId.value = item.id;
+      colorNameInput.value = item.color_name;
+      colorHexInput.value = item.color_hex;
+      spoolsInput.value = String(item.spools_available);
+      saveButton.textContent = "Save changes";
+      cancelEditButton.hidden = false;
+      setStatus(formStatus, `Editing ${item.color_name}.`);
+      colorNameInput.focus();
+    });
+
+    logoutButton.addEventListener("click", async () => {
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          setStatus(adminStatus, `Could not log out: ${error.message}`, "error");
+          return;
+        }
+        setAdminState(null);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unexpected error.";
+        setStatus(adminStatus, `Could not log out: ${message}`, "error");
+      }
+    });
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => setAdminState(session));
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        setStatus(adminStatus, `Could not read the shared admin session: ${error.message}`, "error");
+        return;
+      }
+      if (!activeSession) setAdminState(data.session);
+    }).catch((error) => {
+      const message = error instanceof Error ? error.message : "Unexpected error.";
+      setStatus(adminStatus, `Could not read the shared admin session: ${message}`, "error");
+    });
+    window.addEventListener("admin-idle-timeout", () => setAdminState(null));
+  </script>
+</body>
+</html>

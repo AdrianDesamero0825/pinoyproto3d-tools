@@ -32,6 +32,18 @@
     .auth-panel form { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .auth-panel input { flex:1 1 190px; }
     .admin-user { margin-right:10px; color:var(--green); font-size:12px; font-weight:700; }
+    .inquiry-queue-panel { margin-bottom:18px; }
+    .inquiry-queue { display:grid; gap:12px; }
+    .inquiry-card { display:grid; gap:9px; padding:14px; border:1px solid var(--line); border-radius:var(--radius-card); background:rgba(13,22,32,.55); }
+    .inquiry-card-heading { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+    .inquiry-card h3 { margin:0; font-size:15px; overflow-wrap:anywhere; }
+    .inquiry-card-meta,.inquiry-card time { color:var(--muted); font-size:12px; }
+    .inquiry-card-meta { overflow-wrap:anywhere; }
+    .inquiry-card-details { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .inquiry-card-files { display:grid; gap:5px; padding:10px; border:1px solid var(--line); border-radius:8px; background:rgba(255,255,255,.025); }
+    .inquiry-card-files strong { color:var(--ink); font-size:12px; }
+    .inquiry-card a { color:#ffb37a; overflow-wrap:anywhere; }
+    .inquiry-card label { max-width:240px; }
     .panel h2 { margin:0 0 16px; font-size:16px; }
     form { display:grid; gap:11px; }
     label { display:grid; gap:5px; color:#dbe5ef; font-size:12px; font-weight:700; }
@@ -127,7 +139,7 @@
       <p class="brand">PinoyProto 3D</p>
       <p class="brand-subtitle">Production tools</p>
       <span class="nav-scroll-hint" aria-hidden="true">Swipe for more &rarr;</span>
-      <a class="back" href="../index.html">&larr; Return to home</a>
+      <a class="back" href="index.html">&larr; Return to workspace</a>
       <p class="nav-label">Statistics</p>
       <a class="tool-link" href="dashboard.html">Dashboard</a>
       <a class="tool-link active" href="customer-tracker.html">Customer Tracker</a>
@@ -141,11 +153,17 @@
     <main>
       <div class="page-heading"><div><h1>Customer Tracker</h1><p class="intro">Track every customer project from inquiry to completion.</p></div><div class="date-note">Saved in Supabase</div></div>
       <section class="panel auth-panel" aria-label="Admin session"><h2>Admin access</h2><p class="admin-timeout-note" id="adminSessionLabel">Checking shared admin session…</p><button class="secondary" id="logoutButton" type="button" hidden>Log out</button></section>
+      <section class="panel inquiry-queue-panel" id="inquiryQueuePanel" aria-label="Customer inquiry queue" hidden>
+        <div class="tracker-toolbar"><h2>Customer inquiries</h2><button class="secondary" id="refreshInquiries" type="button">Refresh</button></div>
+        <p class="status" id="inquiryQueueStatus" aria-live="polite"></p>
+        <div class="inquiry-queue" id="inquiryQueue"></div>
+      </section>
       <div class="workspace">
         <section class="panel" id="trackerEditor" aria-label="Add customer tracker">
           <h2 id="formTitle">Add customer progress</h2>
           <form id="trackerForm">
             <label>Customer name<input id="customerInput" required placeholder="e.g. Adrian Santos"></label>
+            <label>Customer contact<input id="customerContactInput" maxlength="160" placeholder="Email or phone for reply"></label>
             <label>Project name<input id="projectInput" required placeholder="e.g. Custom keychains"></label>
             <label>Current stage<select id="stageInput"><option>Inquiry</option><option>Quotation Sent</option><option>Paid Downpayment</option><option>Paid Fullpayment</option><option>In production</option><option>For delivery</option><option>Completed</option></select></label>
             <label>New payment or adjustment<input id="paymentAmountInput" type="number" min="0.01" step="0.01" placeholder="Save this tracker and quotation first"><span class="drive-help">Each entry is stored separately. Saving tracker details does not record a payment.</span></label>
@@ -191,6 +209,7 @@
     const LEGACY_STAGE_MAP = { "Quotation sent":"Quotation Sent", "Awaiting payment":"Quotation Sent" };
     const form = document.getElementById("trackerForm");
     const customerInput = document.getElementById("customerInput");
+    const customerContactInput = document.getElementById("customerContactInput");
     const projectInput = document.getElementById("projectInput");
     const stageInput = document.getElementById("stageInput");
     const progressInput = document.getElementById("progressInput");
@@ -220,16 +239,22 @@
     const trackerEditor = document.getElementById("trackerEditor");
     const adminSessionLabel = document.getElementById("adminSessionLabel");
     const logoutButton = document.getElementById("logoutButton");
+    const inquiryQueuePanel = document.getElementById("inquiryQueuePanel");
+    const inquiryQueueStatus = document.getElementById("inquiryQueueStatus");
+    const inquiryQueueElement = document.getElementById("inquiryQueue");
+    const refreshInquiriesButton = document.getElementById("refreshInquiries");
     let trackers = [];
     let editingId = null;
     let editingModelFile = null;
     let session = null;
     let isAdmin = false;
+    let isBusinessMember = false;
     let isOperator = false;
     let paymentOnlyMode = false;
     let fullModelAvailable = false;
     let paymentLedgerAvailable = false;
     let paymentLedgerError = "";
+    let inquiryQueueRequest = 0;
     let pendingPaymentRequestId = null;
     let paymentRequestInFlight = false;
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
@@ -355,6 +380,7 @@
     const trackerFromRow = (row) => ({
       id: row.id,
       customer: row.customer_name,
+      contact: row.customer_contact || "",
       project: row.project_name,
       stage: LEGACY_STAGE_MAP[row.stage] || row.stage,
       date: row.target_date || "",
@@ -546,7 +572,7 @@
     }
     function updateTrackerEditorPermissions() {
       const lockTrackerFields = !session || paymentOnlyMode || (editingId && !isAdmin);
-      [customerInput, projectInput, stageInput, dateInput, modelFileInput, notesInput].forEach((control) => {
+      [customerInput, customerContactInput, projectInput, stageInput, dateInput, modelFileInput, notesInput].forEach((control) => {
         control.disabled = Boolean(lockTrackerFields);
       });
       saveButton.disabled = !session || Boolean(paymentOnlyMode || (editingId && !isAdmin));
@@ -588,6 +614,7 @@
     async function setAdminState(nextSession) {
       session = nextSession;
       isAdmin = false;
+      isBusinessMember = false;
       isOperator = false;
       const loggedIn = Boolean(session);
       [...trackerEditor.querySelectorAll("input, select, textarea, button")].forEach((control) => {
@@ -608,6 +635,7 @@
           statusElement.textContent = "Permission verification failed. Updates are locked.";
           statusElement.className = "status error";
         } else {
+          isBusinessMember = Boolean(membership?.active);
           isAdmin = Boolean(membership?.active && ["owner", "admin"].includes(membership.role));
           isOperator = Boolean(membership?.active && ["owner", "admin", "operator"].includes(membership.role));
           adminSessionLabel.textContent = isAdmin
@@ -617,9 +645,11 @@
       } else {
         resetForm();
       }
+      inquiryQueuePanel.hidden = !isBusinessMember;
       updateTrackerEditorPermissions();
       updatePaymentControls();
       renderTrackers();
+      await loadCustomerInquiries();
     }
     function showModelFileLink(modelFile) {
       modelFileLink.replaceChildren();
@@ -637,6 +667,7 @@
       paymentOnlyMode = false;
       form.reset();
       stageInput.value = "Inquiry";
+      customerContactInput.value = "";
       paymentAmountInput.value = "";
       paymentTypeInput.value = "payment";
       paymentDateInput.value = localDateValue();
@@ -657,7 +688,7 @@
     }
     function renderTrackers() {
       const query = searchInput.value.trim().toLowerCase();
-      const filtered = trackers.filter((tracker) => `${tracker.customer} ${tracker.project}`.toLowerCase().includes(query));
+      const filtered = trackers.filter((tracker) => `${tracker.customer} ${tracker.contact} ${tracker.project} ${tracker.notes}`.toLowerCase().includes(query));
       statusElement.textContent = `${trackers.length} customer project${trackers.length === 1 ? "" : "s"} saved`;
       statusElement.className = "status";
       if (!filtered.length) {
@@ -695,7 +726,8 @@
         const paymentAction = isOperator && !isAdmin && paymentLedgerAvailable
           ? `<button class="secondary" type="button" data-record-payment-id="${escapeHtml(tracker.id)}">Record payment</button>`
           : "";
-        return `<article class="tracker-card"><details class="tracker-details"><summary class="tracker-summary"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div><span class="status-badge">${escapeHtml(tracker.stage)}</span></div><div class="progress-row"><span>Project progress</span><span class="progress-value">${progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>${adminControls}</summary><div class="tracker-expanded"><div class="tracker-meta"><span>${tracker.date ? `Target: ${escapeHtml(tracker.date)}` : "No target date"}</span><span>Updated: ${escapeHtml(new Date(tracker.updatedAt).toLocaleDateString("en-PH"))}</span></div>${modelFileLink}${quotationInfo}${paymentHistoryPanel}${history}${tracker.notes ? `<div class="tracker-notes">${escapeHtml(tracker.notes)}</div>` : ""}${paymentAction}${safeAdminActions}</div></details></article>`;
+        const customerContact = tracker.contact ? `<div class="tracker-notes"><strong>Customer contact:</strong> ${escapeHtml(tracker.contact)}</div>` : "";
+        return `<article class="tracker-card"><details class="tracker-details"><summary class="tracker-summary"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div><span class="status-badge">${escapeHtml(tracker.stage)}</span></div><div class="progress-row"><span>Project progress</span><span class="progress-value">${progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>${adminControls}</summary><div class="tracker-expanded"><div class="tracker-meta"><span>${tracker.date ? `Target: ${escapeHtml(tracker.date)}` : "No target date"}</span><span>Updated: ${escapeHtml(new Date(tracker.updatedAt).toLocaleDateString("en-PH"))}</span></div>${customerContact}${modelFileLink}${quotationInfo}${paymentHistoryPanel}${history}${tracker.notes ? `<div class="tracker-notes">${escapeHtml(tracker.notes)}</div>` : ""}${paymentAction}${safeAdminActions}</div></details></article>`;
       };
       trackersElement.innerHTML = STAGE_ORDER.map((stage) => {
         const stageTrackers = filtered
@@ -706,6 +738,186 @@
         return `<section class="stage-group" data-stage="${escapeHtml(stage)}"><div class="stage-header"><div class="stage-line"><span class="stage-dot" aria-hidden="true"></span><h3>${escapeHtml(stage)}</h3></div><span>${stageTrackers.length} ${projectLabel}</span></div>${stageTrackers.map(renderTrackerCard).join("")}</section>`;
       }).join("");
     }
+    function safeInquiryReference(value) {
+      if (typeof value !== "string" || !value) return null;
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+    function renderCustomerInquiries(inquiries, signedInquiryFiles = new Map()) {
+      inquiryQueueElement.replaceChildren();
+      if (!inquiries.length) {
+        inquiryQueueElement.innerHTML = '<div class="empty">No customer inquiries yet.</div>';
+        return;
+      }
+      const statuses = [["new", "New"], ["reviewing", "Reviewing"], ["closed", "Closed"]];
+      inquiries.forEach((inquiry) => {
+        const card = document.createElement("article");
+        card.className = "inquiry-card";
+        const heading = document.createElement("div");
+        heading.className = "inquiry-card-heading";
+        const title = document.createElement("h3");
+        title.textContent = inquiry.project_name;
+        const createdAt = document.createElement("time");
+        const timestamp = new Date(inquiry.created_at);
+        createdAt.dateTime = inquiry.created_at;
+        createdAt.textContent = Number.isNaN(timestamp.valueOf()) ? "Date unavailable" : timestamp.toLocaleString("en-PH");
+        heading.append(title, createdAt);
+        card.append(heading);
+
+        const contact = document.createElement("p");
+        contact.className = "inquiry-card-meta";
+        contact.textContent = `${inquiry.customer_name} · ${inquiry.contact} · ${inquiry.service}`;
+        card.append(contact);
+
+        const details = document.createElement("p");
+        details.className = "inquiry-card-details";
+        details.textContent = inquiry.details;
+        card.append(details);
+
+        const uploadedFiles = Array.isArray(inquiry.uploaded_files) ? inquiry.uploaded_files : [];
+        if (uploadedFiles.length) {
+          const fileList = document.createElement("div");
+          fileList.className = "inquiry-card-files";
+          const fileHeading = document.createElement("strong");
+          fileHeading.textContent = "Uploaded 3D files";
+          fileList.append(fileHeading);
+          uploadedFiles.forEach((file) => {
+            if (!file || typeof file.path !== "string" || typeof file.name !== "string") return;
+            const signedUrl = signedInquiryFiles.get(file.path);
+            if (!signedUrl) return;
+            const link = document.createElement("a");
+            link.href = signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = `${file.name} (${(Number(file.size) / (1024 * 1024)).toFixed(1)} MB)`;
+            fileList.append(link);
+          });
+          if (fileList.querySelector("a")) card.append(fileList);
+        }
+
+        const referenceUrl = safeInquiryReference(inquiry.reference_url);
+        if (referenceUrl) {
+          const reference = document.createElement("a");
+          reference.href = referenceUrl;
+          reference.target = "_blank";
+          reference.rel = "noopener noreferrer";
+          reference.textContent = "Open customer reference";
+          card.append(reference);
+        }
+
+        const statusLabel = document.createElement("label");
+        statusLabel.textContent = "Inquiry status";
+        const statusSelect = document.createElement("select");
+        statusSelect.dataset.inquiryId = inquiry.id;
+        statusSelect.dataset.inquiryStatus = "true";
+        statusSelect.disabled = !isAdmin;
+        const selectedStatus = statuses.some(([value]) => value === inquiry.status) ? inquiry.status : "new";
+        statuses.forEach(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          option.selected = value === selectedStatus;
+          statusSelect.append(option);
+        });
+        statusLabel.append(statusSelect);
+        card.append(statusLabel);
+        inquiryQueueElement.append(card);
+      });
+    }
+    async function loadCustomerInquiries() {
+      const requestNumber = ++inquiryQueueRequest;
+      inquiryQueueElement.replaceChildren();
+      if (!session || !isBusinessMember) {
+        inquiryQueueStatus.textContent = "";
+        return false;
+      }
+      inquiryQueueStatus.textContent = "Loading customer inquiries…";
+      inquiryQueueStatus.className = "status";
+      try {
+        const { data, error } = await supabaseClient
+          .from("customer_inquiries")
+          .select("id,customer_name,contact,service,project_name,details,reference_url,uploaded_files,status,created_at")
+          .order("created_at", { ascending: false });
+        if (requestNumber !== inquiryQueueRequest) return false;
+        if (error) {
+          inquiryQueueStatus.textContent = `Could not load customer inquiries: ${error.message}`;
+          inquiryQueueStatus.className = "status error";
+          return false;
+        }
+        const inquiries = data || [];
+        const signedInquiryFiles = new Map();
+        const attachments = inquiries.flatMap((inquiry) => Array.isArray(inquiry.uploaded_files) ? inquiry.uploaded_files : []);
+        await Promise.all(attachments.map(async (file) => {
+          if (!file || typeof file.path !== "string" || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(stl|obj|step|stp|3mf|zip)$/i.test(file.path)) return;
+          const { data: signed, error: signError } = await supabaseClient.storage
+            .from("customer-inquiry-files")
+            .createSignedUrl(file.path, 3600);
+          if (signError) {
+            console.warn("Could not prepare an inquiry file link:", signError.message);
+            return;
+          }
+          if (signed?.signedUrl) signedInquiryFiles.set(file.path, signed.signedUrl);
+        }));
+        if (requestNumber !== inquiryQueueRequest) return false;
+        renderCustomerInquiries(inquiries, signedInquiryFiles);
+        inquiryQueueStatus.textContent = `${inquiries.length} customer ${inquiries.length === 1 ? "inquiry" : "inquiries"}`;
+        inquiryQueueStatus.className = "status";
+        return true;
+      } catch (error) {
+        if (requestNumber !== inquiryQueueRequest) return false;
+        inquiryQueueStatus.textContent = `Could not load customer inquiries: ${error.message || "Unexpected error."}`;
+        inquiryQueueStatus.className = "status error";
+        return false;
+      }
+    }
+    inquiryQueueElement.addEventListener("change", async (event) => {
+      const statusSelect = event.target.closest("select[data-inquiry-status]");
+      if (!statusSelect) return;
+      const inquiryId = statusSelect.dataset.inquiryId;
+      if (!isAdmin || !inquiryId) {
+        inquiryQueueStatus.textContent = "Only an admin can update inquiry status.";
+        inquiryQueueStatus.className = "status error";
+        return;
+      }
+      statusSelect.disabled = true;
+      inquiryQueueStatus.textContent = "Saving inquiry status…";
+      inquiryQueueStatus.className = "status";
+      try {
+        const { data, error } = await supabaseClient
+          .from("customer_inquiries")
+          .update({ status: statusSelect.value })
+          .eq("id", inquiryId)
+          .select("id")
+          .maybeSingle();
+        if (error) {
+          const message = error.message;
+          await loadCustomerInquiries();
+          inquiryQueueStatus.textContent = `Could not update inquiry status: ${message}`;
+          inquiryQueueStatus.className = "status error";
+          return;
+        }
+        if (!data) {
+          await loadCustomerInquiries();
+          inquiryQueueStatus.textContent = "No inquiry was updated. Refresh and try again.";
+          inquiryQueueStatus.className = "status error";
+          return;
+        }
+        if (await loadCustomerInquiries()) {
+          inquiryQueueStatus.textContent = "Inquiry status updated.";
+          inquiryQueueStatus.className = "status";
+        }
+      } catch (error) {
+        const message = error.message || "Unexpected error.";
+        await loadCustomerInquiries();
+        inquiryQueueStatus.textContent = `Could not update inquiry status: ${message}`;
+        inquiryQueueStatus.className = "status error";
+      }
+    });
+    refreshInquiriesButton.addEventListener("click", loadCustomerInquiries);
     stageInput.addEventListener("change", updateStageOptions);
     paymentAmountInput.addEventListener("input", updatePaymentControls);
     paymentTypeInput.addEventListener("change", updatePaymentSummary);
@@ -860,6 +1072,7 @@
           ...(editingId ? { id:editingId } : {}),
           ...(projectId ? { project_id:projectId } : {}),
           customer_name:customerInput.value.trim(),
+          customer_contact:customerContactInput.value.trim() || null,
           project_name:projectInput.value.trim(),
           stage,
           ...(!editingId ? { paid_amount:0 } : {}),
@@ -924,6 +1137,7 @@
         if (!tracker) return;
         editingId = tracker.id;
         customerInput.value = tracker.customer;
+        customerContactInput.value = tracker.contact;
         projectInput.value = tracker.project;
         stageInput.value = tracker.stage;
         paymentAmountInput.value = "";

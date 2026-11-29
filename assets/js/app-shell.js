@@ -5,14 +5,15 @@
 
   // Add future workspace pages here; the shell and sidebar remain the only shared layout.
   const tools = {
-    dashboard: "tools/dashboard.html",
-    "customer-tracker": "tools/customer-tracker.html",
-    "customer-feedback": "tools/customer-feedback.html",
-    "quotation-maker": "tools/quotation-maker.html",
-    "bambu-studio": "tools/bambu-studio.html",
-    "new-tool": "tools/new-tool.html",
-    "quotation-records": "tools/quotation-records.html",
-    "transaction-records": "tools/transaction-records.html",
+    dashboard: "dashboard.html",
+    "customer-tracker": "customer-tracker.html",
+    "customer-feedback": "customer-feedback.html",
+    "quotation-maker": "quotation-maker.html",
+    "filament-inventory": "filament-inventory.html",
+    "bambu-studio": "bambu-studio.html",
+    "new-tool": "new-tool.html",
+    "quotation-records": "quotation-records.html",
+    "transaction-records": "transaction-records.html",
   };
 
   function setActiveTool(key) {

@@ -1,0 +1,10 @@
+project_id = "pinoyproto3d-tools"
+
+[functions.customer-inquiry]
+verify_jwt = false
+
+[functions.customer-inquiry-upload]
+verify_jwt = false
+
+[functions.available-filament-colors]
+verify_jwt = false

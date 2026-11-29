@@ -10,7 +10,7 @@ If `docs/private/SYSTEM_AUDIT.md` exists in the local checkout, read it before c
 
 - Keep work local until the user asks to publish or deploy it.
 - Never expose service-role keys, tunnel tokens, passwords, or other credentials in client code or public output.
-- Keep Pages artifacts limited to the intended website (`index.html`, `assets/`, `tools/`); exclude `server/`, `supabase/`, `docs/`, `.cursor/`, and agent/diagnostic files.
+- Keep Pages artifacts limited to the intended website (`index.html`, `inquiry.html`, `assets/`, `tools/`); exclude `server/`, `supabase/`, `docs/`, `.cursor/`, and agent/diagnostic files.
 - Do not loosen the Supabase RLS / team-role model. Inspect the live policies, grants, and Supabase advisors before changing access rules; policy names alone do not prove that they are restrictive.
 - Treat `projects` as the shared customer/project identity, `customer_trackers` as operational progress, `quotations` as quote revisions, and `payments` as actual ledger entries. The `quotations.payments` JSON field stores quote payment instructions and is not the transaction ledger.
 - Keep payment-derived totals and trends based on `public.payments`. Monthly cash flow must group by `payment_date` and sign refunds/decreases negatively; do not infer payment timing from tracker `updated_at`.

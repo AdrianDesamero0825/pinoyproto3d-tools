@@ -2,7 +2,7 @@
 
 **Purpose:** a reference map for the owner and future coding agents. Read this before changing connected services or server behavior.
 
-**Last reviewed:** 2026-11-18 (Asia/Manila)  
+**Last reviewed:** 2026-11-29 (Asia/Manila)
 **Scope:** repository inventory and architecture. Current account-specific security findings belong in the local-only, git-ignored `docs/private/SYSTEM_AUDIT.md` when present. Do not copy that file into public pages, commits, or messages to third parties.
 
 ## At a glance
@@ -10,9 +10,12 @@
 ```mermaid
 flowchart LR
   Browser[Owner or staff browser]
+  Customer[Customer browser]
   Pages[GitHub Pages<br/>static HTML, CSS, JS]
   Auth[Supabase Auth]
   DB[(Supabase Postgres<br/>business data, RLS)]
+  Inquiry[customer-inquiry<br/>Supabase Edge Function]
+  Turnstile[Cloudflare Turnstile]
   CF[Cloudflare DNS, Access, Tunnel]
   Studio[Selkies Bambu Studio<br/>Docker container]
   Control[Bambu control API<br/>127.0.0.1:8788]
@@ -22,6 +25,11 @@ flowchart LR
   Browser --> Pages
   Pages --> Auth
   Pages --> DB
+  Customer --> Pages
+  Customer -->|inquiry + token| Inquiry
+  Inquiry -->|server-side verification| Turnstile
+  Inquiry -->|server-side insert| DB
+  Browser -->|member read / admin status update| DB
   Browser -->|Studio hostname; Access gate| CF
   CF -->|tunnel route| Studio
   CF -->|/api/bambu/* route| Control
@@ -35,17 +43,27 @@ flowchart LR
 
 | Component | Responsibility | Where to inspect |
 |---|---|---|
-| `index.html` | Main tools workspace, navigation, shared admin sign-in | `index.html` |
+| Root `index.html` | Local source-tree redirect to `customer/index.html`; the Pages workflow uses the customer page directly | `index.html`; `.github/workflows/deploy-pages.yml` |
+| `customer/index.html` | Customer-facing homepage with interactive sample-model preview; staged as the published root `index.html` | `customer/index.html` |
+| `customer/inquiry.html` | Public quote inquiry form; staged as the published root `inquiry.html` | `customer/inquiry.html` |
+| `tools/index.html` | Internal production workspace shell, navigation, shared admin sign-in | `tools/index.html` |
 | `tools/*.html` | Dashboard, customer tracker, feedback renderer, quotation tools, Bambu Studio status/power screen | `tools/` |
-| `assets/` | Shared site CSS, JS, fonts, images, and templates | `assets/` |
-| GitHub Pages workflow | Publishes the static website on pushes to `main` or manual dispatch | `.github/workflows/deploy-pages.yml`; artifact is staged from `index.html`, `assets/`, and `tools/` only |
+| `assets/` | Shared site CSS, JS, fonts, images, templates, and 3D model assets | `assets/` |
+| GitHub Pages workflow | Publishes the static website on pushes to `main` or manual dispatch | `.github/workflows/deploy-pages.yml`; stages `customer/index.html` as root `index.html`, `customer/inquiry.html` as root `inquiry.html`, plus `assets/` and `tools/` |
 | Supabase Auth | Website sign-in and session handling | Browser-side integration in the website; server validation in `server/bambu-control/main.py` |
-| Supabase Postgres | Business quotations, trackers, projects, payments, memberships, and audit events | Database schema and policy changes are under `supabase/migrations/` |
+| Supabase Postgres | Business quotations, trackers, projects, payments, inquiries, memberships, and audit events | Database schema and policy changes are under `supabase/migrations/` |
+| `customer-inquiry` Edge Function | Public inquiry validation, Turnstile verification, rate limiting, and server-side queue insertion | `supabase/functions/customer-inquiry/`; secrets stay in Supabase Function secrets |
+| `customer-inquiry-upload` Edge Function | Validates print-file metadata and Turnstile, then issues short-lived upload links for a private inquiry-file bucket | `supabase/functions/customer-inquiry-upload/`; files stay private in Supabase Storage |
+| Filament inventory | Admin-managed whole-spool stock; customers can read only available color names and swatches through a public Edge Function | `tools/filament-inventory.html`; `supabase/migrations/20261129170000_filament_inventory.sql`; `supabase/functions/available-filament-colors/` |
 | Cloudflare DNS / Access / Tunnel | Public Studio hostname, Access sign-in, tunnel to local services | Live account state can change; inspect Cloudflare before relying on a past scan |
 | Bambu Studio desktop | Browser-streamed Linux desktop in Docker | `server/bambu-studio/`; deployed topology must be checked on Proxmox |
 | Bambu control API | Admin-only status, session list, start, and stop actions | `server/bambu-control/` |
 | Idle watchdog | Detects active desktop connections and stops only Docker after 15 idle minutes | `server/bambu-control/pinoyproto-bambu-idle-watchdog*` |
 | OrcaSlicer API | Headless model slicing for estimator time/material metadata | `server/main.py` and `server/README.md` |
+
+## Local website preview
+
+Serve the repository root with a local static-file server and open `/` or `/index.html`. The root `index.html` redirects to `customer/index.html`, allowing the customer page, shared assets, inquiry page, and tools navigation to resolve from the source tree. This redirect is local-preview support only: the Pages workflow stages `customer/index.html` as the published root `index.html`.
 
 ## Public hostname and tunnel map
 
@@ -59,6 +77,22 @@ Cloudflare live state and Supabase live state are intentionally kept out of this
 2. Frontend uses Supabase Auth for the signed-in session.
 3. Business tools read/write Postgres tables through the Supabase client; RLS is the database authorization layer.
 4. Roles in the local migrations are `owner`, `admin`, `operator`, and `viewer`. Intended policy: members read, operators create, owners/admins update/delete sensitive business records.
+
+### Customer inquiry intake
+
+1. The public inquiry form requests short-lived signed upload URLs from `customer-inquiry-upload` for optional STL, OBJ, STEP, 3MF, and ZIP files (up to five files, 100 MB each). The server validates file metadata, website origin, publishable key, Turnstile, and a hashed-IP rate limit before creating upload URLs.
+2. Customers upload directly to the private `customer-inquiry-files` Storage bucket. The inquiry function verifies the stored objects and records their private paths and file names with the inquiry; it does not make files public.
+3. The `customer-inquiry` function checks the allowed website origin and publishable key, validates the fields and uploaded objects, and verifies the single-use Turnstile token with Cloudflare using the server-only secret.
+4. Selected filament colors are checked against the current positive-stock inventory before a private hashed-IP rate limit is checked and the function inserts into `customer_inquiries` with its server-side Supabase key.
+5. The Customer Tracker queue reads inquiries and creates temporary signed download links for uploaded files for active business members. RLS and column grants limit status updates to admins; anonymous users cannot read inquiry rows or private files.
+
+The inquiry schema, upload bucket, functions, and queue are repository implementations. A read-only Supabase check on 2026-11-29 found no live `public.customer_inquiries` table or `customer-inquiry-files` bucket, so these features are **repository verified, not live verified**. After reconciling migration history, apply the required migrations, configure the public Turnstile site key and private secret, and deploy `customer-inquiry`, `customer-inquiry-upload`, and `available-filament-colors` before accepting live inquiries. The 100 MB bucket limit also depends on the project's global Storage limit and plan.
+
+### Filament inventory and customer color choices
+
+The Filament Inventory tool is available to business admins through the seller workspace. It stores color names, hex swatches, and whole-spool quantities in `public.filament_inventory`; RLS restricts browser-role access to business admins. The public `available-filament-colors` Edge Function uses a server-side key and returns names and swatches for colors with positive stock, never quantities. The customer inquiry page uses that list for its color picker, and `customer-inquiry` checks selected colors against current stock before saving, rejecting stale or fabricated choices.
+
+This feature is **repository verified, not live verified**. It depends on `20261129170000_filament_inventory.sql` and the deployed `available-filament-colors` and updated `customer-inquiry` functions.
 
 ### Bambu Studio remote desktop and controls
 
@@ -78,11 +112,12 @@ The local backend accepts `POST /api/slice` and `GET /health` on port 8787. It s
 ## Security principles
 
 - Supabase RLS and role checks must protect business tables. Permissive PostgreSQL policies combine with OR semantics; always inspect all existing policies, expressions, and grants before altering access.
+- The customer inquiry table must remain inaccessible to anonymous database clients. Validate Turnstile on the server and keep its secret and Supabase secret/service-role keys out of browser code.
 - The Bambu control API must verify a valid Supabase bearer session and a server-side admin allowlist.
 - Keep the root-owned Bambu command wrapper limited to the named Docker container; do not give the website API general shell or Proxmox credentials.
 - Keep Cloudflare Access in front of the remote desktop. Do not publish the direct desktop port through router port forwarding.
 - Keep credentials in environment/configuration stores on the host, not in browser code, source control, or deployment artifacts.
-- The GitHub Pages artifact must include only `index.html`, `assets/`, and `tools/`.
+- The GitHub Pages artifact must include only `index.html`, `inquiry.html`, `assets/`, and `tools/`.
 
 ## Proxmox / LXC state
 
@@ -99,7 +134,9 @@ Copy `server/diagnostics/proxmox-readonly-audit.sh` from this repository to `/ro
 ## Repository map
 
 ```text
-index.html                         Website shell and central admin sign-in
+index.html                         Local-preview redirect to the customer homepage
+customer/index.html                Customer homepage source; staged as published root index.html
+tools/index.html                   Production workspace shell and central admin sign-in
 tools/                             Independent static tool pages
 assets/css, assets/js, assets/...  Shared design system and website assets
 server/main.py                     OrcaSlicer FastAPI backend
