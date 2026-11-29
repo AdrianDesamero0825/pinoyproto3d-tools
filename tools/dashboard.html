@@ -43,6 +43,7 @@
     .trend-column { display:flex; height:100%; min-width:0; flex:1; flex-direction:column; justify-content:end; align-items:center; gap:8px; }
     .trend-value { min-height:16px; color:#ffb37a; font-size:10px; font-weight:800; white-space:nowrap; }
     .trend-bar { width:min(42px,75%); min-height:3px; border-radius:7px 7px 2px 2px; background:linear-gradient(180deg,#ff9b4a,var(--orange)); }
+    .trend-bar.negative { background:linear-gradient(180deg,#ff9a9a,#8d3434); }
     .trend-label { color:var(--muted); font-size:10px; }
     .breakdown { display:grid; gap:12px; padding:16px; }
     .breakdown-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; }
@@ -107,13 +108,13 @@
       <p class="status" id="status" aria-live="polite">Loading quotation statistics…</p>
       <section class="stats-grid" aria-label="Business statistics">
         <article class="stat-card"><div class="stat-label">Validated quotations</div><div class="stat-value" id="totalCount">—</div><div class="stat-note" id="countNote"></div></article>
-        <article class="stat-card"><div class="stat-label">Total quoted value</div><div class="stat-value" id="totalValue">—</div><div class="stat-note">Offers only, not sales</div></article>
-        <article class="stat-card"><div class="stat-label">Total sales collected</div><div class="stat-value" id="salesValue">—</div><div class="stat-note">Downpayments and full payments</div></article>
+        <article class="stat-card"><div class="stat-label">Quoted value of validated orders</div><div class="stat-value" id="totalValue">—</div><div class="stat-note">Offers only, not sales</div></article>
+        <article class="stat-card"><div class="stat-label">Total sales collected</div><div class="stat-value" id="salesValue">—</div><div class="stat-note">Current paid totals on validated orders</div></article>
         <article class="stat-card"><div class="stat-label">Balance due</div><div class="stat-value" id="balanceValue">—</div><div class="stat-note">Quoted amount less payments</div></article>
-        <article class="stat-card"><div class="stat-label">Sales this month</div><div class="stat-value" id="monthCount">—</div><div class="stat-note" id="monthLabel"></div></article>
+        <article class="stat-card"><div class="stat-label">Net payments this month</div><div class="stat-value" id="monthCount">—</div><div class="stat-note" id="monthLabel"></div></article>
       </section>
       <div class="dashboard-grid">
-        <section class="panel" aria-label="Sales trend"><div class="panel-header"><h2>Sales trend</h2><span>Collected payments by month</span></div><div class="trend" id="trend"></div></section>
+        <section class="panel" aria-label="Payment trend"><div class="panel-header"><h2>Payment trend</h2><span>Net ledger entries by payment date</span></div><div class="trend" id="trend"></div></section>
         <section class="panel" aria-label="Top projects"><div class="panel-header"><h2>Top projects</h2><span>By quoted value</span></div><div class="breakdown" id="topProjects"></div></section>
       </div>
       <div class="insights" aria-label="Business insights">
@@ -137,9 +138,14 @@
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
     const recordTotal = (record) => (Array.isArray(record.items) ? record.items : []).reduce((total, item) => total + Number(item.qty || 0) * Number(item.price || 0), 0);
     const monthKey = (date) => {
+      if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) return date.slice(0, 7);
       const parsed = date instanceof Date ? date : new Date(date);
       if (Number.isNaN(parsed.getTime())) return "";
       return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}`;
+    };
+    const paymentEntryValue = (payment) => {
+      const amount = Number(payment.amount || 0);
+      return ["refund", "adjustment_decrease"].includes(payment.entry_type) ? -amount : amount;
     };
     const monthLabel = (key) => new Date(`${key}-01T00:00:00`).toLocaleDateString("en-PH", { month:"short" });
     const aggregateBy = (records, field, valueForRecord = recordTotal) => records.reduce((groups, record) => {
@@ -157,24 +163,24 @@
       const maximum = entries[0]?.[1] || 1;
       element.innerHTML = entries.length ? entries.map(([name, value]) => `<div class="breakdown-row"><span class="breakdown-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="breakdown-meta">${money(value)}</span><div class="breakdown-track"><div class="breakdown-fill" style="width:${Math.max(3, value / maximum * 100)}%"></div></div></div>`).join("") : '<div class="empty">No quotation data yet.</div>';
     }
-    function renderTrend(trackers) {
+    function renderTrend(payments) {
       const now = new Date();
       const months = Array.from({ length:6 }, (_, index) => {
         const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       });
-      const values = months.map((key) => trackers.filter((tracker) => monthKey(tracker.updated_at) === key).reduce((total, tracker) => total + trackerPaidTotal(tracker), 0));
-      const maximum = Math.max(...values, 1);
-      document.getElementById("trend").innerHTML = months.map((key, index) => `<div class="trend-column"><span class="trend-value">${values[index] ? money(values[index]) : "—"}</span><div class="trend-bar" style="height:${Math.max(3, values[index] / maximum * 100)}%"></div><span class="trend-label">${monthLabel(key)}</span></div>`).join("");
+      const values = months.map((key) => payments.filter((payment) => monthKey(payment.payment_date) === key).reduce((total, payment) => total + paymentEntryValue(payment), 0));
+      const maximum = Math.max(...values.map(Math.abs), 1);
+      document.getElementById("trend").innerHTML = months.map((key, index) => `<div class="trend-column"><span class="trend-value">${values[index] ? money(values[index]) : "—"}</span><div class="trend-bar${values[index] < 0 ? " negative" : ""}" style="height:${Math.max(3, Math.abs(values[index]) / maximum * 100)}%"></div><span class="trend-label">${monthLabel(key)}</span></div>`).join("");
     }
-    function renderDashboard(records, trackers) {
+    function renderDashboard(records, trackers, payments) {
       const validatedTrackers = trackers.filter((tracker) => isValidatedTracker(tracker) && tracker.quotation);
       const validatedRecords = validatedTrackers.map((tracker) => tracker.quotation);
       const totalValue = validatedRecords.reduce((total, record) => total + recordTotal(record), 0);
       const salesValue = validatedTrackers.reduce((total, tracker) => total + trackerPaidTotal(tracker), 0);
       const balanceValue = validatedTrackers.reduce((total, tracker) => total + trackerBalance(tracker), 0);
       const monthPrefix = monthKey(new Date());
-      const monthSales = validatedTrackers.filter((tracker) => monthKey(tracker.updated_at) === monthPrefix).reduce((total, tracker) => total + trackerPaidTotal(tracker), 0);
+      const monthSales = payments.filter((payment) => monthKey(payment.payment_date) === monthPrefix).reduce((total, payment) => total + paymentEntryValue(payment), 0);
       document.getElementById("totalCount").textContent = validatedRecords.length.toLocaleString();
       document.getElementById("countNote").textContent = `${new Set(validatedRecords.map((record) => record.customer_name).filter(Boolean)).size} validated customer${new Set(validatedRecords.map((record) => record.customer_name).filter(Boolean)).size === 1 ? "" : "s"}`;
       document.getElementById("totalValue").textContent = money(totalValue);
@@ -190,7 +196,7 @@
       document.getElementById("topProject").textContent = topProject ? topProject[0] : "—";
       document.getElementById("topCustomer").textContent = topCustomer ? topCustomer[0] : "—";
       document.getElementById("attachmentCount").textContent = `${validatedRecords.filter((record) => Array.isArray(record.images) && record.images.length).length} / ${validatedRecords.length || 0}`;
-      renderTrend(validatedTrackers);
+      renderTrend(payments);
       renderBreakdown("topProjects", projectValues);
       const recent = validatedRecords.slice(0, 8);
       document.getElementById("recentList").innerHTML = recent.length ? recent.map((record) => `<div class="activity-row"><span class="activity-number">${escapeHtml(record.quotation_number)}</span><strong>${escapeHtml(record.project_name || "Untitled project")}</strong><span class="activity-date">${escapeHtml(record.quotation_date || "No date")}</span><span class="activity-total">${money(recordTotal(record))}</span></div>`).join("") : '<div class="empty">No saved quotations yet.</div>';
@@ -198,9 +204,13 @@
       statusElement.className = "status";
     }
     async function loadDashboard() {
-      const [{ data, error }, { data: trackers, error: trackerError }] = await Promise.all([
+      const now = new Date();
+      const firstTrendMonth = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+      const paymentStartDate = `${firstTrendMonth.getFullYear()}-${String(firstTrendMonth.getMonth() + 1).padStart(2, "0")}-01`;
+      const [{ data, error }, { data: trackers, error: trackerError }, { data: payments, error: paymentError }] = await Promise.all([
         supabaseClient.from("quotations").select("quotation_number,project_name,customer_name,quotation_date,items,images,created_at,tracker_id").order("created_at", { ascending:false }),
-        supabaseClient.from("customer_trackers").select("id,customer_name,project_name,stage,quoted_amount,paid_amount,updated_at").order("updated_at", { ascending:false })
+        supabaseClient.from("customer_trackers").select("id,customer_name,project_name,stage,quoted_amount,paid_amount,updated_at").order("updated_at", { ascending:false }),
+        supabaseClient.from("payments").select("amount,entry_type,payment_date").gte("payment_date", paymentStartDate)
       ]);
       if (error) {
         statusElement.textContent = `Could not load quotation statistics: ${error.message}`;
@@ -209,6 +219,11 @@
       }
       if (trackerError) {
         statusElement.textContent = `Could not load sales statistics: ${trackerError.message}`;
+        statusElement.className = "status error";
+        return;
+      }
+      if (paymentError) {
+        statusElement.textContent = `Could not load payment trend: ${paymentError.message}`;
         statusElement.className = "status error";
         return;
       }
@@ -224,7 +239,7 @@
         ...tracker,
         quotation: latestByTracker.get(tracker.id) || latestByMatch.get(`${String(tracker.customer_name || "").trim().toLowerCase()}|${String(tracker.project_name || "").trim().toLowerCase()}`) || null
       }));
-      renderDashboard(quotations, trackerRecords);
+      renderDashboard(quotations, trackerRecords, payments || []);
     }
     loadDashboard();
   </script>
