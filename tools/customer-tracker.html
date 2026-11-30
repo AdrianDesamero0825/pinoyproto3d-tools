@@ -784,34 +784,6 @@
       }
     }
     const inquiryProjectKey = (customerName, projectName) => `${normalizeMatch(customerName)}|${normalizeMatch(projectName)}`;
-    const inquiryNoteMarker = (inquiryId) => `[Customer inquiry: ${inquiryId}]`;
-    async function findMatchingInquiryTrackers(inquiry) {
-      const matchKey = inquiryProjectKey(inquiry.customer_name, inquiry.project_name);
-      if (!fullModelAvailable) {
-        return trackers
-          .filter((tracker) => inquiryProjectKey(tracker.customer, tracker.project) === matchKey)
-          .map((tracker) => ({ id:tracker.id, notes:tracker.notes || "" }));
-      }
-      const { data, error } = await supabaseClient
-        .from("customer_trackers")
-        .select("id,notes")
-        .eq("customer_key", normalizeMatch(inquiry.customer_name))
-        .eq("project_key", normalizeMatch(inquiry.project_name))
-        .limit(2);
-      if (error) throw new Error(`Could not check for an existing Customer project: ${error.message}`);
-      return data || [];
-    }
-    function inquiryTrackerNotes(inquiry) {
-      const referenceUrl = safeInquiryReference(inquiry.reference_url);
-      return [
-        inquiryNoteMarker(inquiry.id),
-        `Received: ${inquiry.created_at}`,
-        `Requested service: ${inquiry.service}`,
-        `Customer contact: ${inquiry.contact}`,
-        inquiry.details,
-        referenceUrl ? `Customer reference: ${referenceUrl}` : ""
-      ].filter(Boolean).join("\n");
-    }
     async function transferInquiryToCustomerProjects(inquiry, button) {
       if (!session || !isAdmin) {
         inquiryQueueStatus.textContent = "Only an admin can transfer inquiries to Customer projects.";
@@ -830,90 +802,36 @@
       button.textContent = "Adding…";
       inquiryQueueStatus.textContent = "Adding inquiry to Customer projects…";
       inquiryQueueStatus.className = "status";
-      let trackerAdded = false;
-      let trackerChanged = false;
       try {
-        const matchingTrackers = await findMatchingInquiryTrackers(inquiry);
-        if (matchingTrackers.length > 1) {
-          throw new Error("More than one Customer project matches this inquiry. Resolve the duplicate trackers before transferring it.");
-        }
-        if (matchingTrackers.length) {
-          const existingNotes = matchingTrackers[0].notes || "";
-          const marker = inquiryNoteMarker(inquiry.id);
-          if (!existingNotes.includes(marker)) {
-            const { data, error } = await supabaseClient
-              .from("customer_trackers")
-              .update({
-                notes:[existingNotes.trim(), inquiryTrackerNotes(inquiry)].filter(Boolean).join("\n\n"),
-                updated_at:new Date().toISOString()
-              })
-              .eq("id", matchingTrackers[0].id)
-              .select("id")
-              .maybeSingle();
-            if (error) throw new Error(`Could not add the inquiry details to the existing project: ${error.message}`);
-            if (!data) throw new Error("The matching Customer project could not be updated.");
-            trackerChanged = true;
-          }
-        } else {
-          const customerName = inquiry.customer_name.trim();
-          const projectName = inquiry.project_name.trim();
-          const projectId = await ensureProject(customerName, projectName);
-          const { error } = await supabaseClient.from("customer_trackers").insert({
-            ...(projectId ? { project_id:projectId } : {}),
-            customer_name:customerName,
-            customer_contact:inquiry.contact,
-            project_name:projectName,
-            stage:"Inquiry",
-            paid_amount:0,
-            quoted_amount:0,
-            target_date:null,
-            notes:inquiryTrackerNotes(inquiry),
-            model_file_path:null,
-            model_file_name:null,
-            model_file_url:null,
-            updated_at:new Date().toISOString()
+        let transfer;
+        try {
+          const { data, error } = await supabaseClient.rpc("transfer_customer_inquiry_to_tracker", {
+            p_inquiry_id:inquiry.id
           });
-          if (error) throw new Error(`Could not create the Customer project: ${error.message}`);
-          trackerAdded = true;
-          trackerChanged = true;
-        }
-        const { data, error } = await supabaseClient
-          .from("customer_inquiries")
-          .update({ status:"closed" })
-          .eq("id", inquiry.id)
-          .select("id")
-          .maybeSingle();
-        if (error) {
-          const prefix = trackerChanged ? "The project details were saved, but the inquiry could not be closed" : "The inquiry could not be closed";
-          throw new Error(`${prefix}: ${error.message}`);
-        }
-        if (!data) {
-          const message = trackerChanged
-            ? "The project details were saved, but the inquiry could not be found or closed."
-            : "The inquiry could not be found or closed.";
-          throw new Error(message);
-        }
-      } catch (error) {
-        let message = `Could not complete the transfer: ${error.message || "Unexpected error."}`;
-        if (trackerChanged) {
+          if (error) throw new Error(error.message);
+          if (!data || typeof data.tracker_id !== "string") {
+            throw new Error("The transfer service did not confirm the linked Customer project.");
+          }
+          transfer = data;
+        } catch (error) {
+          let message = `Could not complete or confirm the transfer: ${error.message || "Unexpected error."}`;
           try {
             const trackersRefreshed = await loadTrackers();
             if (trackersRefreshed) renderTrackers();
-            await loadCustomerInquiries();
+            const inquiriesRefreshed = await loadCustomerInquiries();
+            const refreshedInquiry = loadedCustomerInquiries.find((item) => item.id === inquiry.id);
+            if (trackersRefreshed && inquiriesRefreshed && refreshedInquiry?.tracker_id && refreshedInquiry.status === "closed") {
+              inquiryQueueStatus.textContent = "Transfer completed and confirmed after refreshing.";
+              inquiryQueueStatus.className = "status";
+              return;
+            }
           } catch (refreshError) {
             message += ` Refresh also failed: ${refreshError.message || "Unexpected error."}`;
           }
+          inquiryQueueStatus.textContent = message;
+          inquiryQueueStatus.className = "status error";
+          return;
         }
-        inquiryQueueStatus.textContent = message;
-        inquiryQueueStatus.className = "status error";
-        inquiryConversionsInProgress.delete(matchKey);
-        if (button.isConnected) {
-          button.disabled = false;
-          button.textContent = buttonLabel;
-        }
-        return;
-      }
-      try {
         const trackersRefreshed = await loadTrackers();
         if (trackersRefreshed) renderTrackers();
         const inquiriesRefreshed = await loadCustomerInquiries();
@@ -922,9 +840,11 @@
           inquiryQueueStatus.className = "status error";
           return;
         }
-        inquiryQueueStatus.textContent = trackerAdded
-          ? "Inquiry added to Customer projects and closed."
-          : "Inquiry details added to the existing Customer project and closed.";
+        inquiryQueueStatus.textContent = transfer.already_transferred
+          ? "Inquiry was already linked to its Customer project."
+          : transfer.tracker_created
+            ? "Inquiry added to Customer projects and closed."
+            : "Inquiry details added to the existing Customer project and closed.";
         inquiryQueueStatus.className = "status";
       } catch (error) {
         inquiryQueueStatus.textContent = `Transfer saved, but the page could not refresh: ${error.message || "Unexpected error."}`;
@@ -1045,24 +965,37 @@
         expanded.append(statusLabel);
 
         const matchingTrackers = trackersByProject.get(inquiryProjectKey(inquiry.customer_name, inquiry.project_name)) || [];
+        const linkedTracker = trackers.find((tracker) => tracker.id === inquiry.tracker_id) || null;
         const actions = document.createElement("div");
         actions.className = "inquiry-card-actions";
-        if (matchingTrackers.length) {
+        if (linkedTracker) {
           const matchStatus = document.createElement("span");
           matchStatus.className = "inquiry-card-match";
-          matchStatus.textContent = matchingTrackers.some((tracker) => (tracker.notes || "").includes(inquiryNoteMarker(inquiry.id)))
-            ? "Inquiry details are in Customer projects."
-            : "A matching Customer project already exists.";
+          matchStatus.textContent = `Linked to Customer project: ${linkedTracker.project}.`;
+          actions.append(matchStatus);
+        } else if (matchingTrackers.length) {
+          const matchStatus = document.createElement("span");
+          matchStatus.className = "inquiry-card-match";
+          matchStatus.textContent = "A matching Customer project exists, but this inquiry is not linked.";
+          actions.append(matchStatus);
+        } else if (inquiry.status === "closed") {
+          const matchStatus = document.createElement("span");
+          matchStatus.className = "inquiry-card-match";
+          matchStatus.textContent = "Closed without a linked Customer project.";
           actions.append(matchStatus);
         }
-        if (isAdmin && inquiry.status !== "closed" && matchingTrackers.length < 2) {
+        if (isAdmin && inquiry.status !== "closed" && (inquiry.tracker_id || matchingTrackers.length < 2)) {
           const transferButton = document.createElement("button");
           transferButton.className = "secondary";
           transferButton.type = "button";
-          transferButton.textContent = matchingTrackers.length ? "Add details to existing project" : "Add to Customer projects";
+          transferButton.textContent = inquiry.tracker_id
+            ? "Complete transfer"
+            : matchingTrackers.length
+              ? "Add details to existing project"
+              : "Add to Customer projects";
           transferButton.addEventListener("click", () => transferInquiryToCustomerProjects(inquiry, transferButton));
           actions.append(transferButton);
-        } else if (matchingTrackers.length > 1) {
+        } else if (!inquiry.tracker_id && matchingTrackers.length > 1) {
           const duplicateWarning = document.createElement("span");
           duplicateWarning.className = "inquiry-card-meta";
           duplicateWarning.textContent = "Multiple matching projects found. Resolve duplicates before transferring.";
@@ -1086,7 +1019,7 @@
       try {
         const { data, error } = await supabaseClient
           .from("customer_inquiries")
-          .select("id,customer_name,contact,service,project_name,details,reference_url,uploaded_files,status,created_at")
+          .select("id,customer_name,contact,service,project_name,details,reference_url,uploaded_files,status,tracker_id,created_at")
           .order("created_at", { ascending: false });
         if (requestNumber !== inquiryQueueRequest) return false;
         if (error) {
@@ -1312,16 +1245,33 @@
         return;
       }
       saveButton.disabled = true;
+      let projectIdentityConfirmed = false;
       try {
-        const uploadedFile = await uploadModelFile(modelFileInput.files[0], projectInput.value.trim());
+        const customerName = customerInput.value.trim();
+        const projectName = projectInput.value.trim();
+        if (editingId && fullModelAvailable) {
+          const { data, error } = await supabaseClient.rpc("rename_customer_tracker_project", {
+            p_tracker_id:editingId,
+            p_customer_name:customerName,
+            p_project_name:projectName
+          });
+          if (error) throw new Error(`Could not update project identity: ${error.message}`);
+          if (!data || String(data.tracker_id) !== String(editingId)) {
+            throw new Error("The project identity service did not confirm the tracker update.");
+          }
+          projectIdentityConfirmed = true;
+        }
+        const uploadedFile = await uploadModelFile(modelFileInput.files[0], projectName);
         const modelFile = uploadedFile || editingModelFile || null;
-        const projectId = await ensureProject(customerInput.value.trim(), projectInput.value.trim());
+        const projectId = editingId && fullModelAvailable
+          ? null
+          : await ensureProject(customerName, projectName);
         const row = {
           ...(editingId ? { id:editingId } : {}),
           ...(projectId ? { project_id:projectId } : {}),
-          customer_name:customerInput.value.trim(),
+          customer_name:customerName,
           customer_contact:customerContactInput.value.trim() || null,
-          project_name:projectInput.value.trim(),
+          project_name:projectName,
           stage,
           ...(!editingId ? { paid_amount:0 } : {}),
           quoted_amount:quotedAmount,
@@ -1332,12 +1282,29 @@
           model_file_url:null,
           updated_at:new Date().toISOString()
         };
-        const response = editingId
-          ? await supabaseClient.from("customer_trackers").update(row).eq("id", editingId)
-          : await supabaseClient.from("customer_trackers").insert(row);
+        let response;
+        if (editingId && fullModelAvailable) {
+          const trackerFields = { ...row };
+          delete trackerFields.id;
+          delete trackerFields.project_id;
+          delete trackerFields.customer_name;
+          delete trackerFields.project_name;
+          response = await supabaseClient.from("customer_trackers").update(trackerFields).eq("id", editingId).select("id").maybeSingle();
+        } else {
+          response = editingId
+            ? await supabaseClient.from("customer_trackers").update(row).eq("id", editingId)
+            : await supabaseClient.from("customer_trackers").insert(row);
+        }
         if (response.error) {
           if (uploadedFile) await removeModelFile(uploadedFile.path);
-          throw new Error(`Could not save customer tracker: ${response.error.message}`);
+          const message = projectIdentityConfirmed
+            ? `Project identity was confirmed, but the other tracker details could not be saved: ${response.error.message}`
+            : `Could not save customer tracker: ${response.error.message}`;
+          throw new Error(message);
+        }
+        if (projectIdentityConfirmed && !response.data) {
+          if (uploadedFile) await removeModelFile(uploadedFile.path);
+          throw new Error("Project identity was confirmed, but the tracker was removed before its other details could be saved.");
         }
         if (uploadedFile && editingModelFile?.path) await removeModelFile(editingModelFile.path);
         setDriveStatus(uploadedFile ? "Model file uploaded and tracker saved." : "Tracker saved.", "success");
@@ -1345,7 +1312,10 @@
         resetForm();
         renderTrackers();
       } catch (error) {
-        setDriveStatus(error.message, "error");
+        const message = projectIdentityConfirmed
+          ? `Project identity was confirmed, but the other tracker changes could not be saved: ${error.message}`
+          : error.message;
+        setDriveStatus(message, "error");
       } finally {
         saveButton.disabled = false;
       }

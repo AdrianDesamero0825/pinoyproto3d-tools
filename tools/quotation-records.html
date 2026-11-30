@@ -218,7 +218,7 @@
     }
     function editForm(record) {
       if (!session) return "";
-      return `<form class="edit-form" data-record-id="${escapeHtml(record.id)}"><label>Project name<input name="project_name" value="${escapeHtml(record.project_name)}" required></label><label>Customer name<input name="customer_name" value="${escapeHtml(record.customer_name)}"></label><label>Quotation date<input name="quotation_date" type="date" value="${escapeHtml(record.quotation_date)}"></label><div class="record-actions"><button class="admin-button" type="submit">Save changes</button>${adminButton("Delete quotation","danger",`data-delete-id="${escapeHtml(record.id)}"`)}</div></form>`;
+      return `<form class="edit-form" data-record-id="${escapeHtml(record.id)}"><label>Project name<input name="project_name" value="${escapeHtml(record.project_name)}" required></label><label>Customer name<input name="customer_name" value="${escapeHtml(record.customer_name)}" required></label><label>Quotation date<input name="quotation_date" type="date" value="${escapeHtml(record.quotation_date)}"></label><div class="record-actions"><button class="admin-button" type="submit">Save changes</button>${adminButton("Delete quotation","danger",`data-delete-id="${escapeHtml(record.id)}"`)}</div></form>`;
     }
     async function savePdf(pdf, record) {
       const filename = `${record.quotation_number || "quotation"}.pdf`;
@@ -399,22 +399,17 @@
     async function updateRecord(form) {
       const recordId = form.dataset.recordId;
       const values = Object.fromEntries(new FormData(form));
-      const { error } = await supabaseClient.from("quotations").update({
-        project_name: values.project_name,
-        customer_name: values.customer_name,
-        quotation_date: values.quotation_date,
-        updated_at: new Date().toISOString()
-      }).eq("id", recordId);
+      const { data, error } = await supabaseClient.rpc("update_quotation_identity", {
+        p_quotation_id:recordId,
+        p_customer_name:String(values.customer_name || "").trim(),
+        p_project_name:String(values.project_name || "").trim(),
+        p_quotation_date:values.quotation_date || null
+      });
       if (error) throw new Error(error.message);
-      const { data: trackers, error: trackerError } = await supabaseClient.from("customer_trackers").select("id, customer_name, project_name, stage, quoted_amount, paid_amount, updated_at");
-      if (trackerError) throw new Error(trackerError.message);
-      const tracker = (trackers || []).find((item) =>
-        normalizeMatch(item.customer_name) === normalizeMatch(values.customer_name) &&
-        normalizeMatch(item.project_name) === normalizeMatch(values.project_name)
-      );
-      const { error: linkError } = await supabaseClient.from("quotations").update({ tracker_id: tracker?.id || null }).eq("id", recordId);
-      if (linkError) throw new Error(linkError.message);
-      statusElement.textContent = "Quotation updated.";
+      if (!data || String(data.quotation_id) !== String(recordId) || !data.tracker_id || !data.project_id) {
+        throw new Error("The quotation update service did not confirm the project and tracker links.");
+      }
+      statusElement.textContent = "Quotation and linked Customer project updated.";
       await loadRecords();
     }
     async function deleteRecord(recordId) {

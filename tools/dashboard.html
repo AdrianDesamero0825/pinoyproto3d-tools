@@ -136,25 +136,22 @@
     const statusElement = document.getElementById("status");
     const money = (value) => Number(value || 0).toLocaleString("en-PH", { style:"currency", currency:"PHP" });
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
-    const recordTotal = (record) => (Array.isArray(record.items) ? record.items : []).reduce((total, item) => total + Number(item.qty || 0) * Number(item.price || 0), 0);
+    const quotationTotal = (record) => Number(record.total_amount || 0);
     const monthKey = (date) => {
       if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) return date.slice(0, 7);
       const parsed = date instanceof Date ? date : new Date(date);
       if (Number.isNaN(parsed.getTime())) return "";
       return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}`;
     };
-    const paymentEntryValue = (payment) => {
-      const amount = Number(payment.amount || 0);
-      return ["refund", "adjustment_decrease"].includes(payment.entry_type) ? -amount : amount;
-    };
+    const normalizeIdentity = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
     const monthLabel = (key) => new Date(`${key}-01T00:00:00`).toLocaleDateString("en-PH", { month:"short" });
-    const aggregateBy = (records, field, valueForRecord = recordTotal) => records.reduce((groups, record) => {
+    const aggregateBy = (records, field, valueForRecord = quotationTotal) => records.reduce((groups, record) => {
       const key = String(record[field] || "Unspecified").trim() || "Unspecified";
       groups[key] = (groups[key] || 0) + valueForRecord(record);
       return groups;
     }, {});
-    const trackerQuotedTotal = (tracker) => Number(tracker.quoted_amount || 0) || recordTotal(tracker.quotation || {});
-    const trackerPaidTotal = (tracker) => Number(tracker.paid_amount || 0);
+    const trackerQuotedTotal = (tracker) => quotationTotal(tracker.quotation || {});
+    const trackerPaidTotal = (tracker) => Number(tracker.ledgerPaidAmount || 0);
     const trackerBalance = (tracker) => Math.max(trackerQuotedTotal(tracker) - trackerPaidTotal(tracker), 0);
     const isValidatedTracker = (tracker) => ["Paid Downpayment", "Paid Fullpayment", "In production", "For delivery", "Completed"].includes(tracker.stage);
     function renderBreakdown(elementId, values) {
@@ -163,26 +160,34 @@
       const maximum = entries[0]?.[1] || 1;
       element.innerHTML = entries.length ? entries.map(([name, value]) => `<div class="breakdown-row"><span class="breakdown-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="breakdown-meta">${money(value)}</span><div class="breakdown-track"><div class="breakdown-fill" style="width:${Math.max(3, value / maximum * 100)}%"></div></div></div>`).join("") : '<div class="empty">No quotation data yet.</div>';
     }
-    function renderTrend(payments) {
+    function renderTrend(monthlyTotals) {
       const now = new Date();
       const months = Array.from({ length:6 }, (_, index) => {
         const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       });
-      const values = months.map((key) => payments.filter((payment) => monthKey(payment.payment_date) === key).reduce((total, payment) => total + paymentEntryValue(payment), 0));
+      const totalsByMonth = new Map(monthlyTotals.map((entry) => [monthKey(entry.month), Number(entry.total || 0)]));
+      const values = months.map((key) => totalsByMonth.get(key) || 0);
       const maximum = Math.max(...values.map(Math.abs), 1);
       document.getElementById("trend").innerHTML = months.map((key, index) => `<div class="trend-column"><span class="trend-value">${values[index] ? money(values[index]) : "—"}</span><div class="trend-bar${values[index] < 0 ? " negative" : ""}" style="height:${Math.max(3, Math.abs(values[index]) / maximum * 100)}%"></div><span class="trend-label">${monthLabel(key)}</span></div>`).join("");
     }
-    function renderDashboard(records, trackers, payments) {
-      const validatedTrackers = trackers.filter((tracker) => isValidatedTracker(tracker) && tracker.quotation);
-      const validatedRecords = validatedTrackers.map((tracker) => tracker.quotation);
-      const totalValue = validatedRecords.reduce((total, record) => total + recordTotal(record), 0);
+    function renderDashboard(trackers, paymentSummary, integrity) {
+      const validatedTrackers = trackers.filter((tracker) => isValidatedTracker(tracker) && tracker.quotation && tracker.project);
+      const validatedRecords = validatedTrackers.map((tracker) => ({
+        ...tracker.quotation,
+        customer_name:tracker.project.customer_name,
+        project_name:tracker.project.project_name
+      }));
+      const totalValue = validatedRecords.reduce((total, record) => total + quotationTotal(record), 0);
       const salesValue = validatedTrackers.reduce((total, tracker) => total + trackerPaidTotal(tracker), 0);
       const balanceValue = validatedTrackers.reduce((total, tracker) => total + trackerBalance(tracker), 0);
       const monthPrefix = monthKey(new Date());
-      const monthSales = payments.filter((payment) => monthKey(payment.payment_date) === monthPrefix).reduce((total, payment) => total + paymentEntryValue(payment), 0);
+      const monthSales = paymentSummary.monthly_totals
+        .filter((entry) => monthKey(entry.month) === monthPrefix)
+        .reduce((total, entry) => total + Number(entry.total || 0), 0);
       document.getElementById("totalCount").textContent = validatedRecords.length.toLocaleString();
-      document.getElementById("countNote").textContent = `${new Set(validatedRecords.map((record) => record.customer_name).filter(Boolean)).size} validated customer${new Set(validatedRecords.map((record) => record.customer_name).filter(Boolean)).size === 1 ? "" : "s"}`;
+      const customerCount = new Set(validatedRecords.map((record) => record.customer_name).filter(Boolean)).size;
+      document.getElementById("countNote").textContent = `${customerCount} validated customer${customerCount === 1 ? "" : "s"}`;
       document.getElementById("totalValue").textContent = money(totalValue);
       document.getElementById("salesValue").textContent = money(salesValue);
       document.getElementById("balanceValue").textContent = money(balanceValue);
@@ -196,21 +201,31 @@
       document.getElementById("topProject").textContent = topProject ? topProject[0] : "—";
       document.getElementById("topCustomer").textContent = topCustomer ? topCustomer[0] : "—";
       document.getElementById("attachmentCount").textContent = `${validatedRecords.filter((record) => Array.isArray(record.images) && record.images.length).length} / ${validatedRecords.length || 0}`;
-      renderTrend(payments);
+      renderTrend(paymentSummary.monthly_totals);
       renderBreakdown("topProjects", projectValues);
       const recent = validatedRecords.slice(0, 8);
-      document.getElementById("recentList").innerHTML = recent.length ? recent.map((record) => `<div class="activity-row"><span class="activity-number">${escapeHtml(record.quotation_number)}</span><strong>${escapeHtml(record.project_name || "Untitled project")}</strong><span class="activity-date">${escapeHtml(record.quotation_date || "No date")}</span><span class="activity-total">${money(recordTotal(record))}</span></div>`).join("") : '<div class="empty">No saved quotations yet.</div>';
-      statusElement.textContent = `${validatedRecords.length} validated quotation${validatedRecords.length === 1 ? "" : "s"} analyzed`;
-      statusElement.className = "status";
+      document.getElementById("recentList").innerHTML = recent.length ? recent.map((record) => `<div class="activity-row"><span class="activity-number">${escapeHtml(record.quotation_number)}</span><strong>${escapeHtml(record.project_name || "Untitled project")}</strong><span class="activity-date">${escapeHtml(record.quotation_date || "No date")}</span><span class="activity-total">${money(quotationTotal(record))}</span></div>`).join("") : '<div class="empty">No saved quotations yet.</div>';
+      const warnings = [];
+      if (integrity.quotationLinkIssues) warnings.push(`${integrity.quotationLinkIssues} quotation link${integrity.quotationLinkIssues === 1 ? "" : "s"} need repair`);
+      if (integrity.trackerProjectIssues) warnings.push(`${integrity.trackerProjectIssues} tracker project link${integrity.trackerProjectIssues === 1 ? "" : "s"} need repair`);
+      if (integrity.labelMismatchCount) warnings.push(`${integrity.labelMismatchCount} labels differ from canonical project names`);
+      if (integrity.trackerPaymentMismatchCount) warnings.push(`${integrity.trackerPaymentMismatchCount} tracker paid total${integrity.trackerPaymentMismatchCount === 1 ? "" : "s"} differ from the ledger; ledger totals are used`);
+      if (integrity.unassignedPaymentCount) warnings.push(`${integrity.unassignedPaymentCount} payment entr${integrity.unassignedPaymentCount === 1 ? "y has" : "ies have"} no tracker link`);
+      statusElement.textContent = `${validatedRecords.length} validated quotation${validatedRecords.length === 1 ? "" : "s"} analyzed${warnings.length ? ` · ${warnings.join("; ")}` : ""}`;
+      statusElement.className = warnings.length ? "status error" : "status";
     }
     async function loadDashboard() {
       const now = new Date();
       const firstTrendMonth = new Date(now.getFullYear(), now.getMonth() - 5, 1);
       const paymentStartDate = `${firstTrendMonth.getFullYear()}-${String(firstTrendMonth.getMonth() + 1).padStart(2, "0")}-01`;
-      const [{ data, error }, { data: trackers, error: trackerError }, { data: payments, error: paymentError }] = await Promise.all([
-        supabaseClient.from("quotations").select("quotation_number,project_name,customer_name,quotation_date,items,images,created_at,tracker_id").order("created_at", { ascending:false }),
-        supabaseClient.from("customer_trackers").select("id,customer_name,project_name,stage,quoted_amount,paid_amount,updated_at").order("updated_at", { ascending:false }),
-        supabaseClient.from("payments").select("amount,entry_type,payment_date").gte("payment_date", paymentStartDate)
+      const [{ data, error }, { data: trackers, error: trackerError }, { data: paymentSummary, error: paymentError }] = await Promise.all([
+        supabaseClient.from("quotations")
+          .select("quotation_number,project_name,customer_name,quotation_date,images,created_at,project_id,tracker_id,revision_number,total_amount,project:projects!quotations_project_id_fkey(id,customer_name,project_name)")
+          .order("revision_number", { ascending:false })
+          .order("created_at", { ascending:false }),
+        supabaseClient.from("customer_trackers")
+          .select("id,customer_name,project_name,project_id,stage,paid_amount,project:projects!customer_trackers_project_id_fkey(id,customer_name,project_name)"),
+        supabaseClient.rpc("get_dashboard_payment_summary", { p_start_date:paymentStartDate })
       ]);
       if (error) {
         statusElement.textContent = `Could not load quotation statistics: ${error.message}`;
@@ -227,19 +242,53 @@
         statusElement.className = "status error";
         return;
       }
+      if (!paymentSummary || !Array.isArray(paymentSummary.tracker_totals) || !Array.isArray(paymentSummary.monthly_totals)) {
+        statusElement.textContent = "Could not load payment summary: the database returned an unexpected response.";
+        statusElement.className = "status error";
+        return;
+      }
       const quotations = data || [];
-      const latestByMatch = new Map();
+      const trackerRows = trackers || [];
+      const trackerById = new Map(trackerRows.map((tracker) => [tracker.id, tracker]));
       const latestByTracker = new Map();
       quotations.forEach((quotation) => {
-        const key = `${String(quotation.customer_name || "").trim().toLowerCase()}|${String(quotation.project_name || "").trim().toLowerCase()}`;
-        if (!latestByMatch.has(key)) latestByMatch.set(key, quotation);
         if (quotation.tracker_id && !latestByTracker.has(quotation.tracker_id)) latestByTracker.set(quotation.tracker_id, quotation);
       });
-      const trackerRecords = (trackers || []).map((tracker) => ({
-        ...tracker,
-        quotation: latestByTracker.get(tracker.id) || latestByMatch.get(`${String(tracker.customer_name || "").trim().toLowerCase()}|${String(tracker.project_name || "").trim().toLowerCase()}`) || null
-      }));
-      renderDashboard(quotations, trackerRecords, payments || []);
+      const paidTotalsByTracker = new Map(paymentSummary.tracker_totals.map((entry) => [entry.tracker_id, Number(entry.paid_total || 0)]));
+      const trackerRecords = trackerRows.map((tracker) => {
+        const quotation = latestByTracker.get(tracker.id) || null;
+        const project = tracker.project || null;
+        return {
+          ...tracker,
+          project,
+          ledgerPaidAmount: paidTotalsByTracker.get(tracker.id) || 0,
+          quotation: quotation && quotation.project_id === tracker.project_id && quotation.project ? quotation : null
+        };
+      });
+      const quotationLinkIssues = quotations.filter((quotation) => {
+        const tracker = trackerById.get(quotation.tracker_id);
+        return !tracker || !quotation.project_id || quotation.project_id !== tracker.project_id || !quotation.project;
+      }).length;
+      const trackerProjectIssues = trackerRows.filter((tracker) => !tracker.project_id || !tracker.project).length;
+      const quoteLabelMismatches = quotations.filter((quotation) => quotation.project && (
+        normalizeIdentity(quotation.customer_name) !== normalizeIdentity(quotation.project.customer_name) ||
+        normalizeIdentity(quotation.project_name) !== normalizeIdentity(quotation.project.project_name)
+      )).length;
+      const trackerLabelMismatches = trackerRows.filter((tracker) => tracker.project && (
+        normalizeIdentity(tracker.customer_name) !== normalizeIdentity(tracker.project.customer_name) ||
+        normalizeIdentity(tracker.project_name) !== normalizeIdentity(tracker.project.project_name)
+      )).length;
+      const trackerPaymentMismatchCount = trackerRows.filter((tracker) =>
+        Math.abs(Number(tracker.paid_amount || 0) - (paidTotalsByTracker.get(tracker.id) || 0)) > 0.01
+      ).length;
+      const integrity = {
+        quotationLinkIssues,
+        trackerProjectIssues,
+        labelMismatchCount:quoteLabelMismatches + trackerLabelMismatches,
+        trackerPaymentMismatchCount,
+        unassignedPaymentCount:Number(paymentSummary.unassigned_payment_count || 0)
+      };
+      renderDashboard(trackerRecords, paymentSummary, integrity);
     }
     loadDashboard();
   </script>
