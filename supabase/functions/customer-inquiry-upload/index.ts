@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const allowedOrigins = new Set([
   "https://pinoyproto3d.stream",

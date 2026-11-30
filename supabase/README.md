@@ -2,16 +2,11 @@
 
 Apply migrations in filename order with the Supabase CLI or the SQL editor.
 
-## Production migration history reconciliation
+## Production migration history
 
-On 2026-11-30, the four existing production migration records were matched to their local SQL by name and the local filenames were aligned to the recorded versions:
+On 2026-11-30, the production migration history was reconciled in Supabase. The live migration list now includes the eight `20261118` baseline migrations, the three `20261129` business-hardening migrations, the four inquiry migrations (`20261129130000` through `20261129160000`), the filament inventory migration, and `20261130180000_customer_inquiry_upload_rate_limit.sql`.
 
-- `20261129082131_payment_ledger_integrity.sql`
-- `20261129082917_business_workflow_access_hardening.sql`
-- `20261129083048_business_table_privilege_cleanup.sql`
-- `20261129170532_filament_inventory_with_initial_matte_black.sql`
-
-The effects of the earlier `20261118000000` through `20261118070000` migrations were verified against live tables, constraints, policies, functions, triggers, and indexes. Their history rows are not yet repaired: the connected SQL executor is read-only and the CLI connection is currently unavailable. Do not run `db push` until an authorized CLI session has recorded those eight versions as applied and `supabase migration list --remote` agrees with this directory. This history repair must not apply the pending inquiry or tracker-delete migrations.
+`20261130100000_atomic_customer_tracker_delete.sql` remains pending. Keep it separate from inquiry intake work. Before any future `db push`, verify that the CLI's remote history matches the production list and this directory; never replay migrations or infer production state from filenames alone.
 
 ## Full business model
 
@@ -77,6 +72,6 @@ After reconciling the project's migration history and applying the business work
 
 `supabase/config.toml` disables JWT verification for this public function. This is intentional: the function separately checks the website origin and publishable API key, validates a single-use Turnstile token, and enforces the rate limit before saving. Do not grant anonymous access to the inquiry table as a workaround for a function failure.
 
-After those inquiry migrations, apply `migrations/20261129170532_filament_inventory_with_initial_matte_black.sql`. It creates whole-spool inventory with browser-role access restricted to admins. Then apply `migrations/20261130180000_customer_inquiry_upload_rate_limit.sql` before deploying the updated `customer-inquiry-upload` function; it gives upload preparation its own private hashed-IP rate limit so attachment batches do not consume the separate inquiry-submission quota. Deploy `available-filament-colors`, `customer-inquiry`, and `customer-inquiry-upload` with the updated customer page: the public availability function returns only color names and swatches for positive-stock rows, and inquiry submission rechecks each selected color against current stock. Customers never receive the spool quantities. These public functions independently check the allowed production origins, HTTP(S) loopback development origins (`localhost` and `127.0.0.1`), and publishable API key as applicable. `file://` pages remain disallowed. For local submission tests, configure the Turnstile site key and server secret for the loopback hostnames too. Do not deploy the migration or functions until migration history and target environment are reconciled as described above.
+After those inquiry migrations, apply `migrations/20261129170532_filament_inventory_with_initial_matte_black.sql`. It creates whole-spool inventory with browser-role access restricted to admins. Then apply `migrations/20261130180000_customer_inquiry_upload_rate_limit.sql` before deploying the updated `customer-inquiry-upload` function; it gives upload preparation its own private hashed-IP rate limit so attachment batches do not consume the separate inquiry-submission quota. Deploy `available-filament-colors`, `customer-inquiry`, and `customer-inquiry-upload` with the updated customer page: the public availability function returns only color names and swatches for positive-stock rows, and inquiry submission rechecks each selected color against current stock. Customers never receive the spool quantities. These public functions independently check the allowed production origins, HTTP(S) loopback development origins (`localhost` and `127.0.0.1`), and publishable API key as applicable. `file://` pages remain disallowed. For local submission tests, configure the Turnstile site key and server secret for the loopback hostnames too.
 
-These are repository changes only. Do not apply the migrations or deploy the functions until the live migration history, Turnstile site key/secret, and target environment have been reviewed.
+Deployments must keep `verify_jwt = false` for the two public inquiry functions; each function performs its own origin, publishable-key, Turnstile, and rate-limit checks. A successful deployment or preflight is not an end-to-end submission test: configure `TURNSTILE_SECRET_KEY` in Supabase Function secrets, then verify a fresh-token submission and rejection when that token is replayed. Keep the secret out of browser code and the repository.

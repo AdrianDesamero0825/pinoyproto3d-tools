@@ -232,8 +232,8 @@ Deno.serve(async (request: Request) => {
   let referenceImageCount = 0;
   for (const item of uploadedFiles) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return reply(origin, 400, { error: "One of the uploaded files is invalid." });
-    const path = readText((item as { path?: unknown }).path, 120);
-    const name = readText((item as { name?: unknown }).name, 180);
+    const path = readText((item as { path?: unknown }).path, 1, 120);
+    const name = readText((item as { name?: unknown }).name, 1, 180);
     const size = (item as { size?: unknown }).size;
     const extension = name?.split(".").pop()?.toLowerCase() || "";
     const isReferenceImage = supportedReferenceImageExtensions.has(extension);
