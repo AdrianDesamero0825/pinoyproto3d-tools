@@ -178,7 +178,7 @@ Deno.serve(async (request: Request) => {
   const service = readText(payload.service, 1, 80);
   const projectName = readText(payload.projectName, 1, 120);
   const details = readText(payload.details, 1, 10000);
-  const intendedUse = payload.intendedUse === undefined || payload.intendedUse === "" ? null : readText(payload.intendedUse, 100);
+  const intendedUse = payload.intendedUse === undefined || payload.intendedUse === "" ? null : readText(payload.intendedUse, 1, 100);
   const quantity = payload.quantity === undefined || payload.quantity === "" ? null : Number(payload.quantity);
   const uploadedFiles = payload.uploadedFiles === undefined ? [] : payload.uploadedFiles;
   const turnstileToken = readText(payload.turnstileToken, 1, 2048);

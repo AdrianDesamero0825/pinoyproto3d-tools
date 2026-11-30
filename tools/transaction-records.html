@@ -125,10 +125,8 @@
     }
     async function deleteTransaction(id) {
       if (!session) throw new Error("You must be logged in to delete a transaction.");
-      if (!window.confirm("Remove this completed transaction permanently? The linked quotation will be kept.")) return;
-      const { error: unlinkError } = await supabaseClient.from("quotations").update({ tracker_id:null }).eq("tracker_id", id);
-      if (unlinkError) throw new Error(unlinkError.message);
-      const { error } = await supabaseClient.from("customer_trackers").delete().eq("id", id);
+      if (!window.confirm("Remove this completed transaction permanently? The linked quotation will be kept. Transactions with payment history cannot be deleted.")) return;
+      const { error } = await supabaseClient.rpc("delete_customer_tracker", { p_tracker_id:id });
       if (error) throw new Error(error.message);
       await load();
     }

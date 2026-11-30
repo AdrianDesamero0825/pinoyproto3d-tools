@@ -108,18 +108,19 @@
               </fieldset>
               <fieldset class="color-picker inquiry-description" id="colorPicker" disabled>
                 <legend>Available colors <span class="optional-label">Optional</span></legend>
-                <p class="color-picker-intro">Choose one or more available filament colors. Drag the cube to turn it; scroll or pinch to zoom.</p>
+                <p class="color-picker-intro">Choose available filament colors below. The cube is a separate sample viewer.</p>
                 <div class="color-picker-content">
                   <div class="cube-preview-panel">
                     <div class="cube-preview-wrap">
                       <div class="cube-preview-stage" id="colorPreviewStage" tabindex="0" role="img" aria-label="Interactive 3D cube preview. Drag to rotate; use the mouse wheel or pinch to zoom.">
                         <div class="color-preview-cube" id="colorPreviewCube" aria-hidden="true"><span class="cube-face cube-face-front"></span><span class="cube-face cube-face-back"></span><span class="cube-face cube-face-right"></span><span class="cube-face cube-face-left"></span><span class="cube-face cube-face-top"></span><span class="cube-face cube-face-bottom"></span></div>
                       </div>
-                      <div class="cube-preview-copy"><strong id="colorPreviewLabel">Loading available colors</strong><span class="field-help" id="colorPreviewHelp">Available colors will appear here after loading.</span><button class="cube-reset" id="resetCubeView" type="button">Reset view</button></div>
+                      <div class="cube-preview-copy"><strong>Sample cube viewer</strong><span class="field-help">This neutral preview is independent of the colors you select.</span><button class="cube-reset" id="resetCubeView" type="button">Reset view</button></div>
                     </div>
                   </div>
                   <div class="color-palette-panel">
-                    <p class="selected-color-line" aria-live="polite">Selected color: <strong id="selectedColorHex">Loading…</strong></p>
+                    <p class="color-palette-heading">Your color selection</p>
+                    <p class="selected-color-line" aria-live="polite">Selected colors: <strong id="selectedColorHex">Loading…</strong></p>
                     <div class="color-option-list" id="availableColorOptions" role="group" aria-label="Choose available filament colors"></div>
                     <p class="field-help color-palette-note" id="filamentColorStatus" aria-live="polite">Loading available filament colors…</p>
                   </div>
@@ -212,8 +213,6 @@
       const filamentColorStatus = document.getElementById("filamentColorStatus");
       const colorPreviewCube = document.getElementById("colorPreviewCube");
       const colorPreviewStage = document.getElementById("colorPreviewStage");
-      const colorPreviewLabel = document.getElementById("colorPreviewLabel");
-      const colorPreviewHelp = document.getElementById("colorPreviewHelp");
       const selectedColorHex = document.getElementById("selectedColorHex");
       const generalReferenceField = document.getElementById("generalReferenceField");
       const deliveryOptions = [...form.querySelectorAll('[name="deliveryPreference"]')];
@@ -230,7 +229,6 @@
       let turnstileToken = "";
       let selectedJtLocation = null;
       let pendingJtLocation = null;
-      let filamentColorsState = "loading";
       let turnstileTokenWaiters = [];
       let locationMap = null;
       let locationMapMarker = null;
@@ -454,41 +452,11 @@
 
       printReferenceInput.addEventListener("input", updateServiceFields);
 
-      function updateColorPreview() {
+      function updateSelectedColors() {
         const selected = [...form.querySelectorAll('[name="colors"]:checked')];
-        const selectedColors = selected.map((input) => input.dataset.colorName);
-        const preview = selected[0] || form.querySelector('[name="colors"]');
-        if (!preview) {
-          const availabilityMessage = filamentColorsState === "loading"
-            ? ["Loading…", "Loading available colors", "Available colors will appear here after loading."]
-            : filamentColorsState === "error"
-              ? ["Unavailable", "Availability unavailable", "The color preview is unavailable because stock could not be loaded."]
-              : ["No colors in stock", "No available color", "Available filament colors will appear here when stock is added."];
-          colorPreviewCube.style.setProperty("--cube-color", "#7d8794");
-          colorPreviewCube.style.setProperty("--cube-side-color", "#39424e");
-          colorPreviewCube.style.setProperty("--cube-top-color", "#b8c0c9");
-          selectedColorHex.textContent = availabilityMessage[0];
-          colorPreviewLabel.textContent = availabilityMessage[1];
-          colorPreviewHelp.textContent = availabilityMessage[2];
-          return;
-        }
-        const color = preview.dataset.colorName;
-        const front = preview.dataset.hex;
-        const mixHex = (hex, other, amount) => {
-          const first = hex.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16));
-          const second = other.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16));
-          return `#${first.map((channel, index) => Math.round(channel * (1 - amount) + second[index] * amount).toString(16).padStart(2, "0")).join("")}`;
-        };
-        const side = mixHex(front, "#101725", 0.28);
-        const top = mixHex(front, "#ffffff", 0.32);
-        colorPreviewCube.style.setProperty("--cube-color", front);
-        colorPreviewCube.style.setProperty("--cube-side-color", side);
-        colorPreviewCube.style.setProperty("--cube-top-color", top);
-        selectedColorHex.textContent = selected.length ? `${color} ${front}` : "None";
-        colorPreviewLabel.textContent = `${color} preview`;
-        colorPreviewHelp.textContent = selectedColors.length > 1
-          ? `Selected: ${selectedColors.join(", ")}. The cube previews the first selected color.`
-          : selectedColors.length === 1 ? "Selected as your preferred color." : "Select a color to preview it on the cube.";
+        selectedColorHex.textContent = selected.length
+          ? selected.map((input) => input.dataset.colorName).join(", ")
+          : "None";
       }
       async function loadAvailableFilamentColors() {
         filamentColorStatus.textContent = "Loading available filament colors…";
@@ -508,7 +476,6 @@
           )) {
             throw new Error("The filament availability service returned invalid color data.");
           }
-          filamentColorsState = "loaded";
           colorOptionsElement.replaceChildren();
           for (const color of colors) {
             const label = document.createElement("label");
@@ -536,17 +503,16 @@
           filamentColorStatus.textContent = colors.length
             ? "Choose one or more colors currently in stock."
             : "No filament colors are currently in stock.";
-          updateColorPreview();
+          updateSelectedColors();
         } catch (error) {
           console.error("Could not load available filament colors.", error);
-          filamentColorsState = "error";
           colorOptionsElement.replaceChildren();
           filamentColorStatus.textContent = "Available filament colors could not be loaded. Please try again later.";
-          updateColorPreview();
+          updateSelectedColors();
         }
       }
-      colorPicker.addEventListener("change", updateColorPreview);
-      updateColorPreview();
+      colorPicker.addEventListener("change", updateSelectedColors);
+      updateSelectedColors();
 
       function renderCubeView() {
         colorPreviewCube.style.setProperty("--cube-rotation-x", `${cubeRotationX}deg`);
@@ -815,7 +781,7 @@
           uploadBatchId = "";
           renderModelFileList();
           updateServiceFields();
-          updateColorPreview();
+          updateSelectedColors();
           selectedJtLocation = null;
           pendingJtLocation = null;
           jtLocationResult.textContent = "";

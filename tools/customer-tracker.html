@@ -1196,9 +1196,9 @@
         return;
       }
       const deleteButton = event.target.closest("[data-delete-id]");
-      if (deleteButton && window.confirm("Delete this customer tracker?")) {
+      if (deleteButton && window.confirm("Delete this customer tracker? Trackers with payment history cannot be deleted.")) {
         const tracker = trackers.find((item) => item.id === deleteButton.dataset.deleteId);
-        const { error } = await supabaseClient.from("customer_trackers").delete().eq("id", deleteButton.dataset.deleteId);
+        const { error } = await supabaseClient.rpc("delete_customer_tracker", { p_tracker_id: deleteButton.dataset.deleteId });
         if (error) {
           statusElement.textContent = `Could not delete tracker: ${error.message}`;
           statusElement.className = "status error";

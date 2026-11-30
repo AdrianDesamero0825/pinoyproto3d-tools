@@ -1176,6 +1176,7 @@ body {
 .color-picker-intro { margin: 0 0 10px; color: var(--color-muted); font-size: 12px; }
 .color-picker-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .color-palette-panel { min-width: 0; padding: 12px; border: 1px solid rgba(89,219,207,.14); border-radius: 14px; background: rgba(5,13,23,.43); }
+.color-palette-heading { margin: 0 0 10px; color: var(--color-text-strong); font-size: 13px; font-weight: 800; }
 .selected-color-line { margin: 0 0 15px; color: var(--color-muted); font-size: 13px; }
 .selected-color-line strong { margin-left: 4px; color: var(--color-text-strong); font-size: 15px; font-weight: 800; }
 .color-option-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 10px; justify-items: center; }
