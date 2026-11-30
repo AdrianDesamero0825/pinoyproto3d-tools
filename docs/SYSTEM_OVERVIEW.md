@@ -77,6 +77,7 @@ Cloudflare live state and Supabase live state are intentionally kept out of this
 2. Frontend uses Supabase Auth for the signed-in session.
 3. Business tools read/write Postgres tables through the Supabase client; RLS is the database authorization layer.
 4. Roles in the local migrations are `owner`, `admin`, `operator`, and `viewer`. Intended policy: members read, operators create, owners/admins update/delete sensitive business records.
+5. Tracker deletion uses the admin-only `delete_customer_tracker` RPC so quotation unlinking and tracker deletion are one transaction. It refuses to delete a tracker with payment-ledger history; its migration must be applied before the updated tools can use it.
 
 ### Customer inquiry intake
 
@@ -86,7 +87,7 @@ Cloudflare live state and Supabase live state are intentionally kept out of this
 4. Selected filament colors are checked against the current positive-stock inventory before a private hashed-IP rate limit is checked and the function inserts into `customer_inquiries` with its server-side Supabase key.
 5. The Customer Tracker queue reads inquiries and creates temporary signed download links for uploaded files for active business members. RLS and column grants limit status updates to admins; anonymous users cannot read inquiry rows or private files.
 
-The inquiry schema, upload bucket, functions, and queue are repository implementations. A read-only Supabase check on 2026-11-29 found no live `public.customer_inquiries` table or `customer-inquiry-files` bucket, so these features are **repository verified, not live verified**. After reconciling migration history, apply the required migrations, configure the public Turnstile site key and private secret, and deploy `customer-inquiry`, `customer-inquiry-upload`, and `available-filament-colors` before accepting live inquiries. The 100 MB bucket limit also depends on the project's global Storage limit and plan.
+The inquiry schema, upload bucket, functions, and queue are repository implementations. Before accepting live inquiries, verify the production table, private bucket, function deployments, and Turnstile configuration. Reconcile migration history before applying migrations; configure the public Turnstile site key and private secret, then deploy `customer-inquiry`, `customer-inquiry-upload`, and `available-filament-colors`. The 100 MB bucket limit also depends on the project's global Storage limit and plan.
 
 ### Filament inventory and customer color choices
 
@@ -173,7 +174,7 @@ docs/SYSTEM_OVERVIEW.md             This architecture and audit reference
 2. Remove old permissive policies explicitly in a new reviewed migration.
 3. Verify anon cannot read or write customer data and verify each authenticated role's intended actions.
 4. Run Supabase security/performance/health advisors.
-5. Record whether the migration was applied to production; the current API reports no migrations, while the live schema contains newer tables/columns, so migration tracking needs reconciliation.
+5. Record whether the migration was applied to production. Reconcile the migration history with the live schema before using `db push`; never replay migrations based only on local filenames or assumptions about the history table.
 
 ## Keep this map current
 

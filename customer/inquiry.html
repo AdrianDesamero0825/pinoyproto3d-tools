@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Tell PinoyProto 3D about your custom 3D modelling, printing, or prototype inquiry.">
-  <meta name="turnstile-site-key" content="">
+  <meta name="turnstile-site-key" content="0x4AAAAAAGZZsa_yNG8Myc3o">
   <title>Start an Inquiry | PinoyProto 3D</title>
   <link rel="icon" type="image/webp" href="../assets/images/pinoyproto3d-logo.webp">
   <link rel="stylesheet" href="../assets/css/design-system.css">
@@ -115,7 +115,15 @@
                       <div class="cube-preview-stage" id="colorPreviewStage" tabindex="0" role="img" aria-label="Interactive 3D cube preview. Drag to rotate; use the mouse wheel or pinch to zoom.">
                         <div class="color-preview-cube" id="colorPreviewCube" aria-hidden="true"><span class="cube-face cube-face-front"></span><span class="cube-face cube-face-back"></span><span class="cube-face cube-face-right"></span><span class="cube-face cube-face-left"></span><span class="cube-face cube-face-top"></span><span class="cube-face cube-face-bottom"></span></div>
                       </div>
-                      <div class="cube-preview-copy"><strong>Sample cube viewer</strong><span class="field-help">This neutral preview is independent of the colors you select.</span><button class="cube-reset" id="resetCubeView" type="button">Reset view</button></div>
+                      <div class="cube-preview-copy">
+                        <strong>Sample cube viewer</strong>
+                        <label class="color-preview-select-label" for="colorPreviewSelect">Preview a color</label>
+                        <select class="color-preview-select" id="colorPreviewSelect" aria-describedby="colorPreviewSelectionHelp" disabled>
+                          <option value="">Choose a color to preview</option>
+                        </select>
+                        <span class="field-help" id="colorPreviewSelectionHelp">Previewing a color here won't add it to your inquiry.</span>
+                        <button class="cube-reset" id="resetCubeView" type="button">Reset view</button>
+                      </div>
                     </div>
                   </div>
                   <div class="color-palette-panel">
@@ -213,6 +221,8 @@
       const filamentColorStatus = document.getElementById("filamentColorStatus");
       const colorPreviewCube = document.getElementById("colorPreviewCube");
       const colorPreviewStage = document.getElementById("colorPreviewStage");
+      const colorPreviewSelect = document.getElementById("colorPreviewSelect");
+      const colorPreviewSelectionHelp = document.getElementById("colorPreviewSelectionHelp");
       const selectedColorHex = document.getElementById("selectedColorHex");
       const generalReferenceField = document.getElementById("generalReferenceField");
       const deliveryOptions = [...form.querySelectorAll('[name="deliveryPreference"]')];
@@ -458,6 +468,26 @@
           ? selected.map((input) => input.dataset.colorName).join(", ")
           : "None";
       }
+      function updateColorPreview() {
+        const option = colorPreviewSelect.selectedOptions[0];
+        const front = option?.value;
+        if (!front) {
+          colorPreviewCube.style.setProperty("--cube-color", "#7d8794");
+          colorPreviewCube.style.setProperty("--cube-side-color", "#39424e");
+          colorPreviewCube.style.setProperty("--cube-top-color", "#b8c0c9");
+          colorPreviewSelectionHelp.textContent = "Previewing a color here won't add it to your inquiry.";
+          return;
+        }
+        const mixHex = (hex, other, amount) => {
+          const first = hex.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16));
+          const second = other.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16));
+          return `#${first.map((channel, index) => Math.round(channel * (1 - amount) + second[index] * amount).toString(16).padStart(2, "0")).join("")}`;
+        };
+        colorPreviewCube.style.setProperty("--cube-color", front);
+        colorPreviewCube.style.setProperty("--cube-side-color", mixHex(front, "#101725", 0.28));
+        colorPreviewCube.style.setProperty("--cube-top-color", mixHex(front, "#ffffff", 0.32));
+        colorPreviewSelectionHelp.textContent = `Previewing ${option.textContent}. This won't add it to your inquiry.`;
+      }
       async function loadAvailableFilamentColors() {
         filamentColorStatus.textContent = "Loading available filament colors…";
         try {
@@ -477,7 +507,10 @@
             throw new Error("The filament availability service returned invalid color data.");
           }
           colorOptionsElement.replaceChildren();
+          colorPreviewSelect.replaceChildren(new Option("Choose a color to preview", ""));
           for (const color of colors) {
+            const previewOption = new Option(color.name, color.hex);
+            colorPreviewSelect.append(previewOption);
             const label = document.createElement("label");
             label.className = "color-option";
             label.style.setProperty("--option-color", color.hex);
@@ -500,6 +533,8 @@
             label.append(input, swatch, name, checkmark);
             colorOptionsElement.append(label);
           }
+          colorPreviewSelect.disabled = colors.length === 0;
+          updateColorPreview();
           filamentColorStatus.textContent = colors.length
             ? "Choose one or more colors currently in stock."
             : "No filament colors are currently in stock.";
@@ -507,10 +542,14 @@
         } catch (error) {
           console.error("Could not load available filament colors.", error);
           colorOptionsElement.replaceChildren();
+          colorPreviewSelect.replaceChildren(new Option("Colors unavailable", ""));
+          colorPreviewSelect.disabled = true;
+          updateColorPreview();
           filamentColorStatus.textContent = "Available filament colors could not be loaded. Please try again later.";
           updateSelectedColors();
         }
       }
+      colorPreviewSelect.addEventListener("change", updateColorPreview);
       colorPicker.addEventListener("change", updateSelectedColors);
       updateSelectedColors();
 
@@ -781,6 +820,8 @@
           uploadBatchId = "";
           renderModelFileList();
           updateServiceFields();
+          colorPreviewSelect.value = "";
+          updateColorPreview();
           updateSelectedColors();
           selectedJtLocation = null;
           pendingJtLocation = null;
