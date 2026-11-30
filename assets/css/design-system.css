@@ -52,6 +52,22 @@
   box-sizing: border-box;
 }
 
+@keyframes selection-settle {
+  0% { transform: scale(.985); }
+  65% { transform: scale(1.008); }
+  100% { transform: scale(1); }
+}
+
+:is([role="tab"][aria-selected="true"], [role="tab"].active, .tab-btn.active, .page-tab.active) {
+  animation: selection-settle 240ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([role="tab"][aria-selected="true"], [role="tab"].active, .tab-btn.active, .page-tab.active) {
+    animation: none;
+  }
+}
+
 html {
   min-width: 320px;
   background: var(--color-page);

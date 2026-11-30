@@ -19,6 +19,14 @@ revoke all on table public.filament_inventory from public, anon, authenticated;
 grant select, insert, update on table public.filament_inventory to authenticated;
 grant select on table public.filament_inventory to service_role;
 
+-- The inventory API uses the service role only to read color names and swatches.
+-- It must not be able to modify stock or read timestamps through table grants.
+revoke insert, update, delete, truncate, references, trigger
+  on table public.filament_inventory from service_role;
+
+insert into public.filament_inventory (color_name, color_hex, spools_available)
+values ('Matte Black', '#202020', 4);
+
 create policy filament_inventory_admin_manage
   on public.filament_inventory
   for all

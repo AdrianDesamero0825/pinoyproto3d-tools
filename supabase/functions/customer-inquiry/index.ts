@@ -207,8 +207,8 @@ Deno.serve(async (request: Request) => {
   if (colors.length > 0 && !isPrintService) {
     return reply(origin, 400, { error: "Preferred filament colors are only available for 3D print inquiries." });
   }
-  if (isPrintService && (!intendedUse || !intendedUses.has(intendedUse) || !quantity)) {
-    return reply(origin, 400, { error: "Choose an intended use and enter the quantity for the 3D print." });
+  if (isPrintService && (!intendedUse || !intendedUses.has(intendedUse))) {
+    return reply(origin, 400, { error: "Choose an intended use for the 3D print." });
   }
   const checkedUploads: Array<{ path: string; name: string; size: number; batchId: string; objectName: string }> = [];
   for (const item of uploadedFiles) {
@@ -305,8 +305,8 @@ Deno.serve(async (request: Request) => {
       console.error("Filament availability query returned no data during inquiry validation.");
       return reply(origin, 503, { error: "Filament availability could not be verified. Please try again later." });
     }
-    const availableNames = new Set(availableColors.map((item) => item.color_name));
-    if (colors.some((color) => !availableNames.has(color))) {
+    const availableNames = new Set(availableColors.map((item) => item.color_name.toLocaleLowerCase()));
+    if (colors.some((color) => !availableNames.has(color.toLocaleLowerCase()))) {
       return reply(origin, 400, { error: "One or more selected colors are no longer in stock. Refresh the page and choose again." });
     }
   }

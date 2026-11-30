@@ -12,6 +12,8 @@ alwaysApply: false
 - Prefer shared tokens over repeating literal values for common colors, spacing, radii, shadows, and layout dimensions.
 - Reuse the shared component treatments for cards and preview panels, form-control focus states, buttons, and image upload zones. Add shared styles to `assets/css/design-system.css` when a treatment should apply across pages.
 - Preserve clear hover, keyboard focus, disabled, drag-over, and selected states when updating interactive components.
+- Apply the shared `selection-settle` animation from `assets/css/design-system.css` whenever a tab or choice becomes selected. This includes `aria-selected="true"`, `.tab-btn.active`, `.page-tab.active`, and checked service, intended-use, delivery, and color choices on the inquiry page. Keep it brief and subtle, and disable it under `prefers-reduced-motion`.
+- Give icon-based choices visible text labels and comfortable touch targets; don't rely on hover tooltips to explain a choice.
 - Keep the shared mobile navigation breakpoint at 700px unless a page's content requires a documented exception.
 - Keep genuinely page-specific needs local, such as the quotation paper dimensions and carousel canvas aspect ratio.
 - Keep responsive behavior in CSS with consistent shared breakpoints unless a page has a clear content-specific reason to differ.

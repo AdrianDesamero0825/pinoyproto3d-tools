@@ -5,6 +5,22 @@ const allowedOrigins = new Set([
   "https://www.pinoyproto3d.stream",
 ]);
 
+function isAllowedOrigin(origin: string | null): origin is string {
+  if (!origin) return false;
+  if (allowedOrigins.has(origin)) return true;
+
+  try {
+    const url = new URL(origin);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+      url.origin === origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 function readKeySet(value: string | undefined, fallback: string | undefined) {
   if (!value) return fallback || null;
   try {
@@ -21,7 +37,7 @@ function readKeySet(value: string | undefined, fallback: string | undefined) {
 
 function responseHeaders(origin: string | null) {
   return {
-    ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "content-type, apikey",
     "Cache-Control": "no-store",
@@ -37,12 +53,12 @@ function reply(origin: string | null, status: number, body: Record<string, unkno
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
-    return origin && allowedOrigins.has(origin)
+    return isAllowedOrigin(origin)
       ? new Response(null, { status: 204, headers: responseHeaders(origin) })
       : reply(origin, 403, { error: "This website is not allowed to read filament availability." });
   }
   if (request.method !== "GET") return reply(origin, 405, { error: "Use GET to read filament availability." });
-  if (!origin || !allowedOrigins.has(origin)) {
+  if (!isAllowedOrigin(origin)) {
     return reply(origin, 403, { error: "This website is not allowed to read filament availability." });
   }
 
@@ -73,12 +89,8 @@ Deno.serve(async (request: Request) => {
     .gt("spools_available", 0)
     .order("color_name", { ascending: true });
 
-  if (error) {
-    console.error("Could not read available filament colors:", error.message);
-    return reply(origin, 503, { error: "Filament availability is temporarily unavailable." });
-  }
-  if (!data) {
-    console.error("Filament availability query returned no data.");
+  if (error || !data) {
+    console.error("Could not read available filament colors:", error?.message || "No data returned.");
     return reply(origin, 503, { error: "Filament availability is temporarily unavailable." });
   }
 

@@ -59,8 +59,8 @@
                       <text x="29" y="42" fill="#a9bacd" font-size="9" font-family="Arial" font-weight="700">2D SKETCH</text>
                       <circle cx="70" cy="88" r="24" fill="#19354c" stroke="#59dbcf" stroke-width="3"/>
                       <path d="M70 57v62M39 88h62M145 88h48m-10-7 10 7-10 7" fill="none" stroke="#9de9df" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                      <g class="service-option-solid"><path d="M211 63v56c0 7 12 12 27 12s27-5 27-12V63Z" fill="#f47721" stroke="#183047" stroke-width="3"/><ellipse cx="238" cy="63" rx="27" ry="12" fill="#fff1c8" stroke="#183047" stroke-width="3"/><path d="M211 119c0 7 12 12 27 12s27-5 27-12" fill="none" stroke="#d95f24" stroke-width="3"/></g>
-                      <text x="211" y="151" fill="#fff1c8" font-size="9" font-family="Arial" font-weight="700">3D SOLID</text>
+                      <g class="service-option-solid"><path d="M211 63v56c0 7 12 12 27 12s27-5 27-12V63Z" fill="#7892ad" stroke="#17283d" stroke-width="3"/><ellipse cx="238" cy="63" rx="27" ry="12" fill="#c0d0df" stroke="#17283d" stroke-width="3"/><path d="M211 119c0 7 12 12 27 12s27-5 27-12" fill="none" stroke="#58738f" stroke-width="3"/></g>
+                      <text x="211" y="151" fill="#c0d0df" font-size="9" font-family="Arial" font-weight="700">3D SOLID</text>
                     </svg>
                   </span>
                   <span class="service-option-copy"><strong>3D Modelling</strong><small>CAD modelling only</small></span>
@@ -70,7 +70,7 @@
                 <input type="radio" name="service" value="3D Print (3D print only)" required>
                 <span class="service-option-card">
                   <span class="service-option-art service-option-art-print" aria-hidden="true">
-                    <svg viewBox="0 0 320 180" focusable="false"><rect x="76" y="22" width="168" height="136" rx="14" fill="#e9fbf5"/><path d="M98 139V43h124v96M98 52h124M110 139h100" fill="none" stroke="#183047" stroke-width="7" stroke-linecap="round"/><rect x="145" y="46" width="30" height="19" rx="5" fill="#f47721" stroke="#183047" stroke-width="3"/><path d="m150 65 10 16 10-16M130 128h60m-53-7h46m-39-7h32m-25-7h18" fill="none" stroke="#f47721" stroke-width="5" stroke-linecap="round"/></svg>
+                    <svg viewBox="0 0 320 180" focusable="false"><rect x="76" y="22" width="168" height="136" rx="14" fill="#c0d0df"/><path d="M98 139V43h124v96M98 52h124M110 139h100" fill="none" stroke="#1a2b40" stroke-width="7" stroke-linecap="round"/><rect x="145" y="46" width="30" height="19" rx="5" fill="#7892ad" stroke="#1a2b40" stroke-width="3"/><path d="m150 65 10 16 10-16M130 128h60m-53-7h46m-39-7h32m-25-7h18" fill="none" stroke="#58738f" stroke-width="5" stroke-linecap="round"/></svg>
                   </span>
                   <span class="service-option-copy"><strong>3D Print</strong><small>3D printing only</small></span>
                 </span>
@@ -79,7 +79,7 @@
                 <input type="radio" name="service" value="3D Modelling &amp; Print (Both)" required>
                 <span class="service-option-card">
                   <span class="service-option-art service-option-art-prototype" aria-hidden="true">
-                    <svg viewBox="0 0 320 180" focusable="false"><path d="M45 85a43 43 0 0 1 68-34m-4-15 4 15-16-1m178 45a43 43 0 0 1-68 34m4 15-4-15 16 1" fill="none" stroke="#59dbcf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="m104 80 30-18 31 18-31 18Zm0 0v36l30 18V98m31-18v36l-31 18" fill="#f47721" stroke="#183047" stroke-width="3" stroke-linejoin="round"/><circle cx="235" cy="118" r="18" fill="#b9e8a4" stroke="#183047" stroke-width="3"/><path d="m226 118 6 6 12-14" fill="none" stroke="#183047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg viewBox="0 0 320 180" focusable="false"><path d="M45 85a43 43 0 0 1 68-34m-4-15 4 15-16-1m178 45a43 43 0 0 1-68 34m4 15-4-15 16 1" fill="none" stroke="#9aafc5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="m104 80 30-18 31 18-31 18Zm0 0v36l30 18V98m31-18v36l-31 18" fill="#7892ad" stroke="#1a2b40" stroke-width="3" stroke-linejoin="round"/><circle cx="235" cy="118" r="18" fill="#c0d0df" stroke="#1a2b40" stroke-width="3"/><path d="m226 118 6 6 12-14" fill="none" stroke="#1a2b40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </span>
                   <span class="service-option-copy"><strong>3D Modelling &amp; Print</strong><small>CAD modelling and 3D printing</small></span>
                 </span>
@@ -93,17 +93,23 @@
               <label class="inquiry-description">3D file(s) upload <span class="optional-label">Optional</span><input id="modelFilesInput" type="file" accept=".stl,.obj,.step,.stp,.3mf,.zip" multiple><span class="field-help">Upload up to 5 STL, OBJ, STEP, 3MF, or ZIP files. Maximum 100 MB per file. Files are stored privately in Supabase and shared with the business team for this inquiry.</span></label>
               <div class="inquiry-description model-file-list" id="modelFileList" aria-live="polite"></div>
               <label class="inquiry-description">Google Drive link <span class="optional-label">Optional</span><input id="printReferenceInput" name="referenceUrl" type="url" maxlength="500" placeholder="https://drive.google.com/..." disabled><span class="field-help">If your file is larger than 100 MB, paste a Google Drive link here. Please set access to “Anyone with the link.”</span></label>
-              <label>Quantity needed<input id="quantityInput" name="quantity" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="e.g. 5"></label>
-              <label>Intended use<select id="intendedUseInput" name="intendedUse" disabled><option value="" selected disabled>Choose a category</option><option>Functional part or component</option><option>Replacement part</option><option>Prototype or product testing</option><option>Cosplay, miniature, or decoration</option><option>Educational or demonstration model</option><option>Business or product use</option><option>Other</option></select></label>
+              <fieldset class="intended-use-picker" id="intendedUseInput" disabled>
+                <legend>Intended use</legend>
+                <div class="intended-use-options" role="radiogroup" aria-label="Intended use">
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Functional part or component" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m18.3 3 1.2 3.1a10 10 0 0 1 2.4 1l3-1.2 2.2 3.8-2.3 2.3a10 10 0 0 1 0 2.8l2.3 2.3-2.2 3.8-3-1.2a10 10 0 0 1-2.4 1L18.3 24h-4.4l-1.2-3.1a10 10 0 0 1-2.4-1l-3 1.2-2.2-3.8 2.3-2.3a10 10 0 0 1 0-2.8l-2.3-2.3 2.2-3.8 3 1.2a10 10 0 0 1 2.4-1L13.9 3z" transform="translate(1 3) scale(.9)"/><circle cx="16" cy="16" r="4"/></svg><span class="intended-use-label">Functional part</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Replacement part" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 11a10 10 0 0 1 17-3l2 2M26 6v4h-4M25 21a10 10 0 0 1-17 3l-2-2m0 0v-4h4"/><path d="m13 13 3-2 3 2v6l-3 2-3-2z"/></svg><span class="intended-use-label">Replacement part</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Prototype or product testing" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4h8m-6 0v8l-6 10a3 3 0 0 0 3 4h10a3 3 0 0 0 3-4l-6-10V4M11 20h10m-8 4h6"/><path d="m14 17 2 2 4-5"/></svg><span class="intended-use-label">Prototype testing</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Cosplay, miniature, or decoration" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 3.5 8 8.5.7-6.5 5.5 2 8.3-7.5-4.5-7.5 4.5 2-8.3L4 11.7l8.5-.7z"/></svg><span class="intended-use-label">Cosplay / decoration</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Educational or demonstration model" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 11 13-7 13 7-13 7zM8 14v8c5 4 11 4 16 0v-8M29 11v10"/><circle cx="29" cy="24" r="2"/></svg><span class="intended-use-label">Educational model</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Business or product use" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="24" height="17" rx="2"/><path d="M11 10V6h10v4M4 16h24m-14 0v3h4v-3"/></svg><span class="intended-use-label">Business / product</span></span></label>
+                  <label class="intended-use-option"><input type="radio" name="intendedUse" value="Other" required><span class="intended-use-tile"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 14v7m0-12h.01"/></svg><span class="intended-use-label">Other</span></span></label>
+                </div>
+                <p class="intended-use-current" id="intendedUseCurrent" aria-live="polite">Choose the category that best fits your project.</p>
+              </fieldset>
               <fieldset class="color-picker inquiry-description" id="colorPicker" disabled>
-                <legend>Preferred color(s) <span class="optional-label">Optional</span></legend>
-                <p class="color-picker-intro">Choose one or more filament colors. Drag the cube to turn it; scroll or pinch to zoom.</p>
+                <legend>Available colors <span class="optional-label">Optional</span></legend>
+                <p class="color-picker-intro">Choose one or more available filament colors. Drag the cube to turn it; scroll or pinch to zoom.</p>
                 <div class="color-picker-content">
-                  <div class="color-palette-panel">
-                    <p class="selected-color-line" aria-live="polite">Selected color: <strong id="selectedColorHex">Loading…</strong></p>
-                    <div class="color-option-list" id="availableColorOptions" role="group" aria-label="Choose preferred filament colors"></div>
-                    <p class="field-help color-palette-note" id="filamentColorStatus" aria-live="polite">Loading available filament colors…</p>
-                  </div>
                   <div class="cube-preview-panel">
                     <div class="cube-preview-wrap">
                       <div class="cube-preview-stage" id="colorPreviewStage" tabindex="0" role="img" aria-label="Interactive 3D cube preview. Drag to rotate; use the mouse wheel or pinch to zoom.">
@@ -111,6 +117,11 @@
                       </div>
                       <div class="cube-preview-copy"><strong id="colorPreviewLabel">Loading available colors</strong><span class="field-help" id="colorPreviewHelp">Available colors will appear here after loading.</span><button class="cube-reset" id="resetCubeView" type="button">Reset view</button></div>
                     </div>
+                  </div>
+                  <div class="color-palette-panel">
+                    <p class="selected-color-line" aria-live="polite">Selected color: <strong id="selectedColorHex">Loading…</strong></p>
+                    <div class="color-option-list" id="availableColorOptions" role="group" aria-label="Choose available filament colors"></div>
+                    <p class="field-help color-palette-note" id="filamentColorStatus" aria-live="polite">Loading available filament colors…</p>
                   </div>
                 </div>
               </fieldset>
@@ -134,10 +145,14 @@
             <a class="primary-link delivery-next-link" href="https://delivery.lalamove.com/forms/PH09486e6ca5884bc3ac73cd44f2866340" target="_blank" rel="noopener noreferrer">Open Lalamove form <span aria-hidden="true">&rarr;</span></a>
           </div>
           <div class="delivery-next-step" id="jtDetails" hidden>
-            <p>Share your current device location and confirm the pin before it is added to your inquiry.</p>
+            <p>Choose a delivery location using the map, your device location, or a manual address. Device location is optional.</p>
+            <label class="delivery-manual-address" for="jtManualAddress">Delivery address
+              <input id="jtManualAddress" type="text" autocomplete="street-address" maxlength="300" placeholder="Street, barangay, city, and province">
+              <span class="field-help">Enter an address if you prefer not to share your device location or use the map.</span>
+            </label>
             <button class="secondary delivery-location-button" id="jtUseCurrentLocation" type="button">Use my current location</button>
             <p class="delivery-location-status" id="jtLocationStatus" aria-live="polite"></p>
-            <div class="delivery-location-map" id="jtLocationMap" role="region" aria-label="Map preview of your current device location"></div>
+            <div class="delivery-location-map" id="jtLocationMap" role="region" aria-label="Choose a delivery location on the map"></div>
             <p class="delivery-map-attribution">Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
             <button id="jtConfirmLocation" type="button" disabled>Confirm this location</button>
             <p class="delivery-location-result" id="jtLocationResult" aria-live="polite"></p>
@@ -186,10 +201,11 @@
       const setupNote = document.getElementById("turnstileSetupNote");
       const serviceOptions = [...form.querySelectorAll('[name="service"]')];
       const printingFields = document.getElementById("printingFields");
-      const quantityInput = document.getElementById("quantityInput");
       const modelFilesInput = document.getElementById("modelFilesInput");
       const modelFileList = document.getElementById("modelFileList");
       const intendedUseInput = document.getElementById("intendedUseInput");
+      const intendedUseCurrent = document.getElementById("intendedUseCurrent");
+      const intendedUseOptions = [...form.querySelectorAll('[name="intendedUse"]')];
       const printReferenceInput = document.getElementById("printReferenceInput");
       const colorPicker = document.getElementById("colorPicker");
       const colorOptionsElement = document.getElementById("availableColorOptions");
@@ -209,6 +225,7 @@
       const jtLocationStatus = document.getElementById("jtLocationStatus");
       const jtLocationMapElement = document.getElementById("jtLocationMap");
       const jtConfirmLocation = document.getElementById("jtConfirmLocation");
+      const jtManualAddress = document.getElementById("jtManualAddress");
       let turnstileWidgetId = null;
       let turnstileToken = "";
       let selectedJtLocation = null;
@@ -222,8 +239,8 @@
       let selectedModelFiles = [];
       let uploadedModelFiles = [];
       let uploadBatchId = "";
-      let cubeRotationX = -22;
-      let cubeRotationY = -32;
+      let cubeRotationX = 22;
+      let cubeRotationY = 32;
       let cubeZoom = 1;
       let cubePointer = null;
       const maxModelFileBytes = 100 * 1024 * 1024;
@@ -338,6 +355,7 @@
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
           }).addTo(locationMap);
+          locationMap.on("click", (event) => setJtMapLocation(event.latlng.lat, event.latlng.lng, "Map pin"));
           if (lastLocationFix) setJtMapLocation(lastLocationFix.latitude, lastLocationFix.longitude);
           window.requestAnimationFrame(() => locationMap.invalidateSize());
         } catch {
@@ -345,8 +363,9 @@
         }
       }
 
-      function setJtMapLocation(latitude, longitude) {
+      function setJtMapLocation(latitude, longitude, source = "Map pin") {
         const point = [latitude, longitude];
+        jtManualAddress.value = "";
         locationMap.setView(point, Math.max(locationMap.getZoom(), 16));
         if (!locationMapMarker) {
           locationMapMarker = window.L.marker(point, { draggable: true }).addTo(locationMap);
@@ -357,10 +376,9 @@
         } else {
           locationMapMarker.setLatLng(point);
         }
-        locationMap.once("click", (event) => setJtMapLocation(event.latlng.lat, event.latlng.lng));
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
         setPendingDeliveryLocation({
-          label: `Device location (${latitude.toFixed(6)}, ${longitude.toFixed(6)})`,
+          label: `${source} (${latitude.toFixed(6)}, ${longitude.toFixed(6)})`,
           mapUrl,
           coordinates: { lat: latitude, lng: longitude },
         });
@@ -372,10 +390,8 @@
         const isPrintOnly = selectedService === "3D Print (3D print only)";
         printingFields.hidden = !isPrinting;
         modelFilesInput.disabled = !isPrinting;
-        quantityInput.disabled = !isPrinting;
-        quantityInput.required = isPrinting;
         intendedUseInput.disabled = !isPrinting;
-        intendedUseInput.required = isPrinting;
+        intendedUseOptions.forEach((option) => { option.required = isPrinting; });
         printReferenceInput.required = false;
         colorPicker.disabled = !isPrinting;
         printReferenceInput.disabled = !isPrinting;
@@ -383,6 +399,9 @@
         const generalReference = generalReferenceField.querySelector("input");
         generalReference.disabled = isPrinting;
       }
+      intendedUseOptions.forEach((option) => option.addEventListener("change", () => {
+        intendedUseCurrent.textContent = option.value;
+      }));
       serviceOptions.forEach((option) => option.addEventListener("change", () => {
         updateServiceFields();
         const selectedService = form.querySelector('[name="service"]:checked')?.value || "";
@@ -575,8 +594,8 @@
         renderCubeView();
       });
       document.getElementById("resetCubeView").addEventListener("click", () => {
-        cubeRotationX = -22;
-        cubeRotationY = -32;
+        cubeRotationX = 22;
+        cubeRotationY = 32;
         cubeZoom = 1;
         renderCubeView();
       });
@@ -631,6 +650,10 @@
 
       function setPendingDeliveryLocation(location) {
         pendingJtLocation = location;
+        selectedJtLocation = null;
+        jtLocationResult.textContent = "";
+        jtLocationLink.hidden = true;
+        jtLocationLink.removeAttribute("href");
         jtLocationStatus.textContent = "Location ready to add to your inquiry.";
         jtConfirmLocation.disabled = false;
       }
@@ -640,13 +663,19 @@
         lalamoveDetails.hidden = selected !== "LALAMOVE";
         jtDetails.hidden = selected !== "J&T";
         pickupDetails.hidden = selected !== "PICK UP";
-        if (selected !== "J&T" && (selectedJtLocation || pendingJtLocation)) {
+        if (selected !== "J&T") {
           selectedJtLocation = null;
           pendingJtLocation = null;
+          jtManualAddress.value = "";
+          if (locationMapMarker) {
+            locationMapMarker.remove();
+            locationMapMarker = null;
+          }
           jtLocationResult.textContent = "";
           jtLocationLink.hidden = true;
           jtLocationLink.removeAttribute("href");
           jtConfirmLocation.disabled = true;
+          jtLocationStatus.textContent = "";
         }
         if (selected === "J&T") {
           jtLocationStatus.textContent = "";
@@ -655,6 +684,24 @@
       }
 
       deliveryOptions.forEach((option) => option.addEventListener("change", updateDeliveryFields));
+      jtManualAddress.addEventListener("input", () => {
+        const address = jtManualAddress.value.trim();
+        if (address) {
+          if (locationMapMarker) {
+            locationMapMarker.remove();
+            locationMapMarker = null;
+          }
+          setPendingDeliveryLocation({ label: address, mapUrl: "" });
+        } else {
+          pendingJtLocation = null;
+          selectedJtLocation = null;
+          jtLocationResult.textContent = "";
+          jtLocationLink.hidden = true;
+          jtLocationLink.removeAttribute("href");
+          jtConfirmLocation.disabled = true;
+          jtLocationStatus.textContent = "";
+        }
+      });
       document.getElementById("jtUseCurrentLocation").addEventListener("click", (event) => {
         const button = event.currentTarget;
         if (!navigator.geolocation) {
@@ -668,7 +715,8 @@
           lastLocationFix = { latitude, longitude };
           initializeJtMap().then(() => {
             if (!locationMap) return;
-            setJtMapLocation(latitude, longitude);
+            jtManualAddress.value = "";
+            setJtMapLocation(latitude, longitude, "Device location");
             jtLocationStatus.textContent = "Your location is pinned. Drag the pin or tap the map to adjust it, then confirm.";
           }).finally(() => { button.disabled = false; });
         }, (error) => {
@@ -677,9 +725,6 @@
             : "Could not find your location. Check location services and try again.";
           button.disabled = false;
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-      });
-      jtLocationMapElement.addEventListener("click", () => {
-        if (lastLocationFix && locationMap) jtLocationStatus.textContent = "Tap the map to move the pin, or drag the pin into place.";
       });
       jtConfirmLocation.addEventListener("click", () => {
         if (!pendingJtLocation) return;
@@ -724,7 +769,6 @@
           payload.referenceUrl = formData.get("service") !== "3D Modelling (CAD only)"
             ? String(formData.get("referenceUrl") || "")
             : String(formData.get("generalReferenceUrl") || "");
-          payload.quantity = formData.get("quantity") ? Number(formData.get("quantity")) : "";
           payload.intendedUse = String(formData.get("intendedUse") || "");
           payload.colors = formData.getAll("colors").map(String);
           payload.uploadedFiles = uploadedModelFiles.map(({ path, name, size }) => ({ path, name, size }));
@@ -734,7 +778,6 @@
           formData.get("deliveryPreference") === "J&T" && selectedJtLocation ? `J&T delivery location: ${selectedJtLocation.label}${selectedJtLocation.mapUrl ? ` (${selectedJtLocation.mapUrl})` : ""}` : "",
           formData.get("deliveryPreference") === "PICK UP" ? "Pickup details: Owner will send the pickup details upon completion." : "",
           formData.get("intendedUse") ? `Intended use: ${formData.get("intendedUse")}` : "",
-          formData.get("quantity") ? `Quantity needed: ${formData.get("quantity")}` : "",
           payload.colors.length ? `Preferred color(s): ${payload.colors.join(", ")}` : "",
           formData.get("targetDate") ? `Target deadline / event date: ${formData.get("targetDate")}` : "",
           formData.get("budget") ? `Target budget: PHP ${formData.get("budget")}` : "",

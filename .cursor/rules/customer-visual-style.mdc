@@ -13,6 +13,6 @@ alwaysApply: false
 - Hide service and process artwork and their colored panels until a fine pointer hovers anywhere over a card or the card is tapped. Keep the accessible preview button visually hidden unless keyboard-focused, animate only while revealed, and respect `prefers-reduced-motion`.
 - Show 3D modelling as a recognizable CAD workflow: a dimensioned 2D sketch, an extrusion operation, then a 3D solid. Make the motion communicate that progression.
 - Make other service illustrations explain the idea: printing builds a model layer by layer, and prototyping tests and refines a design.
-- Advance one top-level customer-page section per desktop wheel gesture; preserve natural scrolling inside sections taller than the viewport and the 3D viewer's wheel zoom. Use proximity scroll snapping on touch devices and respect reduced motion.
+- Preserve native browser scrolling on customer pages, including natural wheel scrolling and the 3D viewer's wheel zoom.
 - Keep diagrams accessible: mark decorative inline SVG as hidden from assistive technology when adjacent text explains it; don't put essential copy only inside artwork.
 - Preserve the shared design system and responsive layouts; prevent horizontal overflow on mobile.

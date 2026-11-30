@@ -178,7 +178,7 @@
       }
     }
 
-    async function loadInventory() {
+    async function loadInventory(expectedAccessCheck = accessCheck) {
       if (!activeSession) return;
       setStatus(inventoryStatus, "Loading inventory…");
       try {
@@ -186,6 +186,7 @@
           .from("filament_inventory")
           .select("id, color_name, color_hex, spools_available")
           .order("color_name", { ascending: true });
+        if (expectedAccessCheck !== accessCheck) return;
         if (error) {
           inventory = [];
           renderInventory();
@@ -202,6 +203,7 @@
         renderInventory();
         setStatus(inventoryStatus, `${inventory.length} color${inventory.length === 1 ? "" : "s"} in inventory.`);
       } catch (error) {
+        if (expectedAccessCheck !== accessCheck) return;
         inventory = [];
         renderInventory();
         const message = error instanceof Error ? error.message : "Unexpected error.";
@@ -224,6 +226,9 @@
       const checkId = ++accessCheck;
       logoutButton.hidden = !nextSession;
       inventoryWorkspace.hidden = true;
+      resetForm();
+      inventory = [];
+      renderInventory();
       if (!nextSession) {
         setStatus(adminStatus, "Sign in from the workspace home. Filament inventory is admin-only.");
         setStatus(inventoryStatus, "");
@@ -246,7 +251,7 @@
           }
           inventoryWorkspace.hidden = false;
           setStatus(adminStatus, `Signed in as ${nextSession.user.email || "account"}.`);
-          await loadInventory();
+          await loadInventory(checkId);
         } catch (error) {
           if (checkId !== accessCheck) return;
           const message = error instanceof Error ? error.message : "Unexpected error.";
@@ -272,13 +277,17 @@
       setStatus(formStatus, rowId ? "Updating stock…" : "Adding color…");
       try {
         const result = rowId
-          ? await supabaseClient.from("filament_inventory").update(record).eq("id", rowId)
-          : await supabaseClient.from("filament_inventory").insert(record);
+          ? await supabaseClient.from("filament_inventory").update(record).eq("id", rowId).select("id").maybeSingle()
+          : await supabaseClient.from("filament_inventory").insert(record).select("id").maybeSingle();
         if (result.error) {
           const message = result.error.code === "23505"
             ? "That color name already exists. Edit the existing entry instead."
             : `Could not save inventory: ${result.error.message}`;
           setStatus(formStatus, message, "error");
+          return;
+        }
+        if (!result.data) {
+          setStatus(formStatus, "No inventory row was changed. Check that you still have admin access, then reload the inventory.", "error");
           return;
         }
         resetForm();

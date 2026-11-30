@@ -63,7 +63,7 @@ flowchart LR
 
 ## Local website preview
 
-Serve the repository root with a local static-file server and open `/` or `/index.html`. The root `index.html` redirects to `customer/index.html`, allowing the customer page, shared assets, inquiry page, and tools navigation to resolve from the source tree. This redirect is local-preview support only: the Pages workflow stages `customer/index.html` as the published root `index.html`.
+Serve the repository root with a local static-file server and open `/` or `/index.html`; opening pages with `file://` does not provide a usable website origin. The root `index.html` redirects to `customer/index.html`, allowing the customer page, shared assets, inquiry page, and tools navigation to resolve from the source tree. This redirect is local-preview support only: the Pages workflow stages `customer/index.html` as the published root `index.html`. The `available-filament-colors` function permits HTTP(S) loopback origins (`localhost` and `127.0.0.1`) for local previews, in addition to the production website origins.
 
 ## Public hostname and tunnel map
 
@@ -90,7 +90,7 @@ The inquiry schema, upload bucket, functions, and queue are repository implement
 
 ### Filament inventory and customer color choices
 
-The Filament Inventory tool is available to business admins through the seller workspace. It stores color names, hex swatches, and whole-spool quantities in `public.filament_inventory`; RLS restricts browser-role access to business admins. The public `available-filament-colors` Edge Function uses a server-side key and returns names and swatches for colors with positive stock, never quantities. The customer inquiry page uses that list for its color picker, and `customer-inquiry` checks selected colors against current stock before saving, rejecting stale or fabricated choices.
+The Filament Inventory tool is available to business admins through the seller workspace. It stores color names, hex swatches, and whole-spool quantities in `public.filament_inventory`; RLS restricts browser-role access to business admins. The public `available-filament-colors` Edge Function uses a server-side key and returns names and swatches for colors with positive stock, never quantities. It allows only the production website origins and HTTP(S) loopback development origins; `file://` pages are rejected. The customer inquiry page uses that list for its color picker, and `customer-inquiry` checks selected colors against current stock before saving, rejecting stale or fabricated choices.
 
 This feature is **repository verified, not live verified**. It depends on `20261129170000_filament_inventory.sql` and the deployed `available-filament-colors` and updated `customer-inquiry` functions.
 
