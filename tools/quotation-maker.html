@@ -50,17 +50,32 @@
     .payment-entry { display:grid; gap:5px; padding:9px; border:1px solid var(--line); border-radius:8px; background:#111a24; }
     .payment-entry input[type="file"] { padding:7px; color:var(--muted); font-size:12px; }
     .payment-entry img { width:80px; height:80px; object-fit:contain; background:#fff; }
-    .payment-preview { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:9px; }
-    .payment-card { display:grid; gap:3px; justify-items:center; min-width:0; text-align:center; }
-    .payment-card img { width:100%; aspect-ratio:1; object-fit:contain; background:#fff; }
-    .payment-card strong { font-size:7px; }
     .item-row { display:grid; grid-template-columns:1.25fr 1.7fr .8fr .55fr .85fr; gap:5px; margin-bottom:6px; }
     .item-row input { padding:7px 6px; font-size:12px; }
     .item-head { display:grid; grid-template-columns:1.25fr 1.7fr .8fr .55fr .85fr; gap:5px; margin-bottom:4px; color:var(--muted); font-size:10px; }
-    .slot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
-    .slot { position:relative; display:grid; place-items:center; min-height:65px; padding:7px; border:1px dashed #647386; border-radius:7px; color:var(--muted); text-align:center; font-size:11px; cursor:pointer; }
-    .slot input { position:absolute; inset:0; opacity:0; cursor:pointer; }
-    .slot img { max-width:100%; max-height:55px; object-fit:contain; }
+    .paste-target-control { display:grid; gap:6px; margin-bottom:10px; }
+    .paste-target-control label { color:#dbe5ef; font-size:12px; font-weight:700; }
+    .paste-target-control select { width:100%; }
+    .paste-target-control p { min-height:16px; margin:0; color:var(--muted); font-size:11px; }
+    .slot-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+    .image-upload-card { min-width:0; }
+    .image-step { display:flex; min-width:0; align-items:center; gap:8px; margin:0 0 6px; color:var(--ink); font-size:11px; font-weight:800; }
+    .image-step span { flex:1; min-width:0; }
+    .image-step-button { display:grid; flex:0 0 28px; width:28px; height:28px; place-items:center; padding:0; border:0; border-radius:50%; color:#141a21; background:var(--orange); cursor:pointer; }
+    .image-step-button svg { width:16px; height:16px; }
+    .image-step-button:hover,.image-step-button[aria-pressed="true"],.image-step-button:focus-visible { background:#ff9b4a; outline:2px solid #ffb37a; outline-offset:2px; }
+    .image-dropzone { position:relative; display:grid; min-height:100px; place-items:center; padding:10px; border:1px dashed #647386; border-radius:8px; color:var(--muted); background:#111a24; text-align:center; cursor:pointer; }
+    .image-dropzone:hover,.image-dropzone:focus-within,.image-dropzone.dragging,.image-dropzone.paste-target-selected { border-color:var(--orange); background:#1a232e; }
+    .image-dropzone.paste-target-selected { box-shadow:0 0 0 2px rgba(255,114,0,.18); }
+    .image-dropzone input[type="file"] { position:absolute; inset:0; z-index:2; width:100%; height:100%; padding:0; opacity:0; cursor:pointer; }
+    .image-drop-content { display:grid; justify-items:center; gap:4px; font-size:11px; pointer-events:none; }
+    .image-drop-content strong { color:var(--ink); font-size:12px; }
+    .image-drop-preview { width:80px; height:58px; object-fit:contain; background:#fff; }
+    .image-drop-preview[hidden] { display:none; }
+    .image-file-name { max-width:100%; overflow-wrap:anywhere; color:var(--muted); }
+    .image-remove-button { position:relative; z-index:3; flex:0 0 auto; padding:4px 7px; border:1px solid var(--line); border-radius:7px; color:var(--muted); background:#111a24; font:inherit; font-size:10px; cursor:pointer; }
+    .image-remove-button:hover,.image-remove-button:focus-visible { border-color:var(--orange); color:var(--ink); outline:2px solid rgba(255,114,0,.2); }
+    .image-remove-button[hidden] { display:none; }
     .preview-wrap { position:sticky; top:30px; }
     .preview-title { margin:0 0 10px; color:var(--muted); font-size:12px; font-weight:800; }
     .preview-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:15px; }
@@ -74,38 +89,48 @@
     .export-status { min-height:20px; margin:10px 3px 0; color:var(--muted); font-size:12px; }
     .export-status.error { color:#ff9a9a; }
     .export-status.success { color:#8ee0a4; }
-    .paper { display:flex; width:100%; max-width:none; flex-direction:column; aspect-ratio:210/297; overflow:hidden; color:#111; background:var(--paper); box-shadow:0 18px 50px #0008; }
-    .paper-header { position:relative; padding:18px 28px 16px; color:#fff; background:linear-gradient(90deg,rgba(8,16,23,.94),rgba(8,16,23,.68)),url("../assets/images/quotation-cover.png") center/cover; border-bottom:2px solid var(--gold); }
+    .paper { container-type:inline-size; display:flex; width:100%; max-width:none; flex-direction:column; aspect-ratio:210/297; overflow:hidden; color:#111; background:var(--paper); box-shadow:0 18px 50px #0008; }
+    .paper-header { position:relative; padding:2.27cqw 3.53cqw 2.02cqw; color:#fff; background:linear-gradient(90deg,rgba(8,16,23,.94),rgba(8,16,23,.68)),url("../assets/images/quotation-cover.png") center/cover; border-bottom:.25cqw solid var(--gold); }
     .paper-header > * { position:relative; z-index:1; }
-    .logo-line { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px; }
-    .logo-image { width:auto; height:auto; max-width:132px; max-height:58px; object-fit:contain; object-position:left center; border-radius:6px; }
-    .logo-word { font-size:28px; font-weight:900; letter-spacing:-.05em; text-shadow:0 2px 6px #000; }
+    .logo-line { display:flex; align-items:center; justify-content:space-between; gap:2.02cqw; margin-bottom:1.76cqw; }
+    .logo-image { width:auto; height:auto; max-width:16.62cqw; max-height:7.3cqw; object-fit:contain; object-position:left center; border-radius:.75cqw; }
+    .logo-word { font-size:3.78cqw; font-weight:900; letter-spacing:-.05em; text-shadow:0 2px 6px #000; }
     .logo-word span { color:#e87813; }
-    .meta { display:grid; grid-template-columns:1fr 1fr; gap:5px 25px; font-size:10px; font-weight:800; }
-    .meta div { border-bottom:1px solid #fff; min-height:18px; }
+    .meta { display:grid; grid-template-columns:1fr 1fr; gap:.63cqw 3.15cqw; font-size:1.39cqw; font-weight:800; }
+    .meta div { border-bottom:.126cqw solid #fff; min-height:2.65cqw; }
     .meta .wide { grid-column:1/-1; }
-    .paper-body { display:flex; flex:1; min-height:0; flex-direction:column; padding:13px 28px; }
-    .paper h2 { margin:0 0 8px; font-size:17px; }
-    .project-meta { display:grid; grid-template-columns:1fr 1fr; gap:5px 30px; margin-bottom:17px; font-size:10px; font-weight:800; }
-    .project-meta div { border-bottom:1px solid #222; min-height:18px; }
-    .quote-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:9px; }
+    .paper-body { display:flex; flex:1; min-height:0; flex-direction:column; padding:1.89cqw 3.53cqw; }
+    .paper h2,.paper h3 { color:#111; }
+    .paper h2 { margin:0 0 1.01cqw; font-size:2.39cqw; }
+    .project-meta { display:grid; grid-template-columns:1fr 1fr; gap:.63cqw 3.78cqw; margin-bottom:2.14cqw; font-size:1.45cqw; font-weight:800; }
+    .project-meta div { border-bottom:.126cqw solid #222; min-height:2.65cqw; }
+    .quote-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:1.26cqw; }
     .quote-table th { color:#fff; background:var(--dark); }
-    .quote-table th,.quote-table td { height:var(--row-height,25px); padding:var(--row-padding,4px); border:1px solid var(--gold); text-align:left; overflow:hidden; }
+    .quote-table th,.quote-table td { height:var(--row-height,4.28cqw); padding:var(--row-padding,.76cqw); border:.126cqw solid var(--gold); text-align:left; overflow:hidden; }
     .quote-table th { text-align:center; }
     .quote-table .total-label { background:#f6b366; font-weight:900; text-align:center; }
     .quote-table .total { background:#f6b366; font-weight:900; }
-    .lower { display:grid; grid-template-columns:1fr 1.1fr; gap:20px; flex:1; min-height:0; margin-top:10px; align-items:stretch; overflow:hidden; }
-    .terms h3 { margin:0 0 5px; font-size:12px; }
-    .terms p { margin:5px 0; font-size:var(--terms-size,8px); }
-    .renders { display:grid; grid-template-columns:repeat(var(--image-columns, 1),minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:8px; min-width:0; min-height:0; height:100%; align-content:stretch; }
-    .render { display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; border:0; color:#222; text-align:center; font-size:8px; }
+    .lower { display:grid; grid-template-columns:1fr 1.1fr; gap:2.52cqw; flex:1; min-height:0; margin-top:1.26cqw; align-items:stretch; overflow:hidden; }
+    .terms { display:flex; min-height:0; flex-direction:column; }
+    .terms h3 { margin:0 0 1.01cqw; font-size:1.89cqw; }
+    .terms > div { display:flex; flex:1; min-height:0; flex-direction:column; justify-content:space-between; }
+    .terms p { margin:0; font-size:var(--terms-size,1.45cqw); line-height:1.4; }
+    .renders { display:grid; grid-template-columns:repeat(var(--image-columns, 1),minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:1.01cqw; min-width:0; min-height:0; height:100%; align-content:stretch; }
+    .render { display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; border:0; color:#222; text-align:center; font-size:1.45cqw; }
+    .render-placeholder { border:.126cqw dashed #cbd0d5; border-radius:.75cqw; color:#65717c; background:#fafbfc; font-size:1.76cqw; font-weight:800; letter-spacing:.08em; }
     .render img { display:block; width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; object-position:center; }
     .add-item { margin-top:8px; padding:8px 11px; border:1px solid rgba(255,114,0,.55); border-radius:7px; color:#fff; background:rgba(255,114,0,.16); font:inherit; font-weight:800; cursor:pointer; }
     .add-item:hover,.add-item:focus-visible { background:rgba(255,114,0,.3); outline:2px solid rgba(255,114,0,.25); }
     .add-image { margin-top:8px; }
-    .paper-footer { flex-shrink:0; padding:8px 12px; color:#fff; background:var(--dark); text-align:center; }
-    .paper-footer strong { display:block; font-size:16px; font-weight:900; }
-    .business-info { margin-top:3px; font-size:8px; font-weight:500; }
+    .payment-section { flex-shrink:0; margin-top:1.01cqw; padding-top:.88cqw; border-top:.126cqw solid #d8d8d8; }
+    .payment-section h3 { margin:0 0 .88cqw; font-size:1.89cqw; }
+    .payment-preview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.51cqw; margin-top:0; }
+    .payment-card { display:grid; gap:.38cqw; justify-items:center; min-width:0; text-align:center; }
+    .payment-card img { width:min(100%,25.2cqw); aspect-ratio:1; object-fit:contain; background:#fff; }
+    .payment-card strong { font-size:1.39cqw; }
+    .paper-footer { flex-shrink:0; padding:1.01cqw 1.51cqw; color:#fff; background:var(--dark); text-align:center; }
+    .paper-footer strong { display:block; font-size:2.27cqw; font-weight:900; }
+    .business-info { margin-top:.38cqw; font-size:1.13cqw; font-weight:500; }
     @media (max-width:1100px) { main{grid-template-columns:minmax(270px,32%) minmax(0,1fr)} }
     @media (max-width:900px) { main{grid-template-columns:1fr;padding:22px}.preview-wrap{position:static;max-width:760px}.controls{max-height:none}.paper{margin-inline:auto} }
     @media (max-width:700px) {
@@ -123,30 +148,10 @@
       .item-row{grid-template-columns:1fr 1fr;gap:7px}
       .item-row input:nth-child(2){grid-column:1/-1}
       .item-row input{min-height:40px}
-      .paper-body,.paper-header{padding-left:12px;padding-right:12px}
-      .paper-header{padding-top:12px;padding-bottom:12px}
-      .logo-line{gap:8px;margin-bottom:9px}
-      .logo-image{max-width:98px;max-height:44px}
-      .logo-word{font-size:clamp(18px,7vw,28px)}
-      .meta{gap:4px 10px;font-size:8px}
-      .paper h2{font-size:13px}
-      .project-meta{gap:4px 12px;margin-bottom:10px;font-size:8px}
-      .quote-table{font-size:7px}
-      .quote-table th,.quote-table td{padding:2px}
-      .lower{grid-template-columns:1fr .95fr;gap:8px}
-      .terms h3{font-size:9px}
-      .terms p{margin:3px 0}
-      .paper-footer{padding:5px 8px}
-      .paper-footer strong{font-size:10px}
-      .business-info{font-size:6px}
     }
     @media (max-width:380px) {
       main{padding-inline:6px}
       .panel{padding:12px}
-      .lower{grid-template-columns:1fr .85fr}
-      .paper-body,.paper-header{padding-left:8px;padding-right:8px}
-      .quote-table{font-size:6px}
-      .paper-footer strong{font-size:8px}
     }
     @media (min-width: 701px) { .app { grid-template-columns:var(--layout-sidebar-width) minmax(0,1fr); } .app > nav { grid-column:1; width:var(--layout-sidebar-width); } .app > main { grid-column:2; } .brand-subtitle { margin:0 8px 8px; color:var(--muted); font-size:12px; } }
     @media (max-width: 700px) { .brand-subtitle { display:none; } }
@@ -188,7 +193,7 @@
             <button class="add-item" id="addItemButton" type="button">Add item</button>
           </div>
           <div class="section"><h2>Terms &amp; Conditions</h2><div class="terms-editor" id="termsInputs"></div><button class="add-item add-term" id="addTermButton" type="button">Add section</button></div>
-          <div class="section"><h2>Attach renders / images</h2><div class="slot-grid" id="slotInputs"></div><button class="add-item add-image" id="addImageButton" type="button">Add image</button></div>
+          <div class="section"><h2>Attach renders / images</h2><p class="field-hint">PNG, JPG, or WebP images up to 10 MB each.</p><div class="paste-target-control"><label for="imagePasteTarget">Paste image into</label><select id="imagePasteTarget" aria-describedby="imageUploadStatus"><option value="">Choose an image slot first</option></select><p id="imageUploadStatus" aria-live="polite">Click an image icon or drop area to choose where pasted images go.</p></div><div class="slot-grid" id="slotInputs"></div><button class="add-item add-image" id="addImageButton" type="button">Add image</button></div>
           <div class="section"><h2>Payment information</h2><div class="payment-editor" id="paymentInputs"></div></div>
           <div class="section"><h2>Business information</h2><div class="fields">
             <label class="full">Business name<input data-field="businessName" value="PinoyProto3D"></label>
@@ -221,7 +226,19 @@
     const slotInputs = document.getElementById("slotInputs");
     const termsInputs = document.getElementById("termsInputs");
     const paymentInputs = document.getElementById("paymentInputs");
+    const imagePasteTarget = document.getElementById("imagePasteTarget");
+    const imageUploadStatus = document.getElementById("imageUploadStatus");
+    const imageUploadTargets = new Map();
+    const imageUploadUrls = new WeakMap();
+    const allowedImageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    const A4_EXPORT_WIDTH = 794;
+    const A4_EXPORT_HEIGHT = 1123;
+    const A4_CSS_UNIT = 100 / A4_EXPORT_WIDTH;
+    const imageTargetIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    let selectedImageInput = null;
     let imageCount = 0;
+    let paymentImageCount = 0;
     let itemCount = 0;
     let termCount = 0;
     const defaultPayments = [
@@ -236,6 +253,129 @@
       ["Rush Orders", "• Additional fees may apply for rush printing."],
       ["No Refunds", "• Once the print has started, payments are non-refundable.\n• For errors in client-submitted files, reprinting costs apply."]
     ];
+    function updateImageTargetAppearance() {
+      document.querySelectorAll(".image-dropzone[data-image-target]").forEach((zone) => {
+        zone.classList.toggle("paste-target-selected", Boolean(selectedImageInput) && zone.dataset.imageTarget === selectedImageInput.id);
+      });
+      document.querySelectorAll(".image-step-button[data-image-target]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(Boolean(selectedImageInput) && button.dataset.imageTarget === selectedImageInput.id));
+      });
+    }
+    function selectImageTarget(input) {
+      selectedImageInput = input;
+      imagePasteTarget.value = input ? input.id : "";
+      updateImageTargetAppearance();
+      imageUploadStatus.textContent = input
+        ? `Pasted images will go to ${imageUploadTargets.get(input.id).label}.`
+        : "Click an image icon or drop area to choose where pasted images go.";
+    }
+    function registerImageUpload(input, zone, stepButton, removeButton, preview, fileName, options) {
+      const option = new Option(options.label, input.id);
+      imagePasteTarget.add(option);
+      const target = { input, zone, removeButton, preview, fileName, option, ...options };
+      imageUploadTargets.set(input.id, target);
+      stepButton.addEventListener("click", () => selectImageTarget(input));
+      zone.addEventListener("click", () => selectImageTarget(input));
+      input.addEventListener("change", async () => {
+        try {
+          await setImageFile(input, input.files[0]);
+        } catch (error) {
+          imageUploadStatus.textContent = error.message || "The selected image could not be loaded.";
+        } finally {
+          input.value = "";
+        }
+      });
+      ["dragenter", "dragover"].forEach((eventName) => zone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        zone.classList.add("dragging");
+      }));
+      ["dragleave", "drop"].forEach((eventName) => zone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        zone.classList.remove("dragging");
+      }));
+      zone.addEventListener("drop", async (event) => {
+        selectImageTarget(input);
+        try {
+          await setImageFile(input, event.dataTransfer.files[0]);
+        } catch (error) {
+          imageUploadStatus.textContent = error.message || "The dropped image could not be loaded.";
+        }
+      });
+      removeButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        clearImageFile(input);
+      });
+    }
+    async function setImageFile(input, file) {
+      if (!file) return;
+      if (!allowedImageTypes.has(file.type.toLowerCase())) {
+        throw new Error("Choose a PNG, JPG, or WebP image.");
+      }
+      if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+        throw new Error("Each image must be no larger than 10 MB.");
+      }
+      const url = URL.createObjectURL(file);
+      try {
+        await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("This image could not be loaded."));
+          image.src = url;
+        });
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
+      }
+      const target = imageUploadTargets.get(input.id);
+      const previousUrl = imageUploadUrls.get(input);
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      imageUploadUrls.set(input, url);
+      target.preview.src = url;
+      target.preview.hidden = false;
+      target.zone.classList.add("has-image");
+      target.fileName.textContent = file.name || "Pasted image";
+      target.removeButton.hidden = false;
+      target.onChange();
+      imageUploadStatus.textContent = `${target.label} added.`;
+    }
+    function clearImageFile(input) {
+      const target = imageUploadTargets.get(input.id);
+      const previousUrl = imageUploadUrls.get(input);
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      imageUploadUrls.delete(input);
+      input.value = "";
+      if (target.defaultSource) target.preview.src = target.defaultSource;
+      else target.preview.removeAttribute("src");
+      target.preview.hidden = !target.defaultSource;
+      target.zone.classList.toggle("has-image", Boolean(target.defaultSource));
+      target.fileName.textContent = target.defaultFileName;
+      target.removeButton.hidden = true;
+      target.onChange();
+      imageUploadStatus.textContent = `${target.label} reset.`;
+    }
+    imagePasteTarget.addEventListener("change", () => {
+      const input = imageUploadTargets.get(imagePasteTarget.value)?.input;
+      selectImageTarget(input || null);
+    });
+    document.addEventListener("paste", async (event) => {
+      const imageItem = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith("image/"));
+      if (!imageItem) return;
+      event.preventDefault();
+      if (!selectedImageInput) {
+        imageUploadStatus.textContent = "Select an image icon or click its drop area before pasting.";
+        return;
+      }
+      const file = imageItem.getAsFile();
+      if (!file) {
+        imageUploadStatus.textContent = "The pasted image could not be read. Try copying it again.";
+        return;
+      }
+      try {
+        await setImageFile(selectedImageInput, file);
+      } catch (error) {
+        imageUploadStatus.textContent = error.message || "The pasted image could not be loaded.";
+      }
+    });
     function addItemRow() {
       const row = document.createElement("div");
       row.className = "item-row";
@@ -247,8 +387,19 @@
     addItemRow();
     document.getElementById("addItemButton").addEventListener("click", () => { addItemRow(); render(); });
     function addImageSlot() {
-      const label = document.createElement("label"); label.className = "slot"; label.innerHTML = `<span>Attach render<br>/ image</span><input type="file" accept="image/*" aria-label="Attach render or image">`;
-      label.querySelector("input").addEventListener("change", (event) => { const file=event.target.files[0]; if (!file) return; const image=document.createElement("img"); image.src=URL.createObjectURL(file); label.replaceChildren(image,event.target); render(); }); slotInputs.append(label); imageCount++;
+      const slotNumber = ++imageCount;
+      const inputId = `quotation-render-${slotNumber}`;
+      const card = document.createElement("div");
+      card.className = "image-upload-card";
+      card.innerHTML = `<div class="image-step"><button class="image-step-button" type="button" data-image-target="${inputId}" aria-label="Select render image ${slotNumber} as paste destination" aria-pressed="false">${imageTargetIcon}</button><span>Render image ${slotNumber}</span><button class="image-remove-button" type="button" hidden>Remove</button></div><div class="image-dropzone" data-image-target="${inputId}"><input id="${inputId}" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Attach render image ${slotNumber}" aria-describedby="imageUploadStatus"><div class="image-drop-content"><img class="image-drop-preview" data-image-preview alt="Render image ${slotNumber} preview" hidden><strong>Drop an image here</strong><span>Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>`;
+      const input = card.querySelector("input[type='file']");
+      registerImageUpload(input, card.querySelector(".image-dropzone"), card.querySelector(".image-step-button"), card.querySelector(".image-remove-button"), card.querySelector("[data-image-preview]"), card.querySelector(".image-file-name"), {
+        label: `Render image ${slotNumber}`,
+        defaultSource: "",
+        defaultFileName: "No image selected",
+        onChange: render
+      });
+      slotInputs.append(card);
     }
     addImageSlot();
     document.getElementById("addImageButton").addEventListener("click", () => { addImageSlot(); render(); });
@@ -266,16 +417,30 @@
     defaultTerms.forEach(([header, details]) => addTermSection(header, details));
     document.getElementById("addTermButton").addEventListener("click", () => { addTermSection(); render(); });
     function addPaymentEntry(name, source) {
+      const inputId = `quotation-payment-${++paymentImageCount}`;
       const entry = document.createElement("div");
       entry.className = "payment-entry";
-      entry.innerHTML = `<input type="text" data-payment-name aria-label="Payment method" value="${name}"><img data-payment-image src="${source}" alt="${name} QR code"><input type="file" accept="image/*" aria-label="Replace ${name} QR code">`;
-      entry.querySelector("input[type='file']").addEventListener("change", (event) => {
-        const file = event.target.files[0];
-        if (!file) return;
-        entry.querySelector("[data-payment-image]").src = URL.createObjectURL(file);
+      entry.innerHTML = `<input type="text" data-payment-name aria-label="Payment method" value="${name}"><div class="image-step"><button class="image-step-button" type="button" data-image-target="${inputId}" aria-label="Select ${name} QR code as paste destination" aria-pressed="false">${imageTargetIcon}</button><span>Replace ${name} QR code</span><button class="image-remove-button" type="button" hidden>Reset</button></div><div class="image-dropzone has-image" data-image-target="${inputId}"><input id="${inputId}" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Replace ${name} QR code" aria-describedby="imageUploadStatus"><div class="image-drop-content"><img class="image-drop-preview" data-image-preview data-payment-image src="${source}" alt="${name} QR code"><strong>Drop a replacement QR image here</strong><span>Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">Default QR image</span></div></div>`;
+      const input = entry.querySelector("input[type='file']");
+      const paymentName = entry.querySelector("[data-payment-name]");
+      const stepLabel = entry.querySelector(".image-step span");
+      const stepButton = entry.querySelector(".image-step-button");
+      const paymentPreview = entry.querySelector("[data-image-preview]");
+      registerImageUpload(input, entry.querySelector(".image-dropzone"), stepButton, entry.querySelector(".image-remove-button"), paymentPreview, entry.querySelector(".image-file-name"), {
+        label: `${name} QR code`,
+        defaultSource: source,
+        defaultFileName: "Default QR image",
+        onChange: render
+      });
+      paymentName.addEventListener("input", () => {
+        const target = imageUploadTargets.get(input.id);
+        target.label = `${paymentName.value.trim() || "Payment"} QR code`;
+        target.option.textContent = target.label;
+        stepButton.setAttribute("aria-label", `Select ${target.label} as paste destination`);
+        stepLabel.textContent = `Replace ${target.label}`;
+        paymentPreview.alt = `${target.label} preview`;
         render();
       });
-      entry.addEventListener("input", render);
       paymentInputs.append(entry);
     }
     defaultPayments.forEach(([name, source]) => addPaymentEntry(name, source));
@@ -285,13 +450,17 @@
     function render() {
       let total=0; const rows=[...document.querySelectorAll(".item-row")].map((row) => { const price=Number(row.querySelector('[data-key="price"]').value||0); const qty=Number(row.querySelector('[data-key="qty"]').value||0); total+=price*qty; return { item:row.querySelector('[data-key="item"]').value, description:row.querySelector('[data-key="description"]').value, material:row.querySelector('[data-key="material"]').value, qty, price }; });
       const cells=rows.map((row) => `<tr><td>${row.item}</td><td>${row.description}</td><td>${row.material}</td><td>${row.qty||""}</td><td>${row.price?money(row.price):""}</td><td>${row.price?money(row.price*row.qty):""}</td></tr>`).join("");
-      const slotImages=[...document.querySelectorAll("#slotInputs img")].map((img)=>`<div class="render"><img src="${img.src}" alt="Attached render"></div>`);
-      while(slotImages.length<imageCount) slotImages.push('<div class="render">ATTACH RENDER<br>/ IMAGE</div>');
+      const slotImages=[...slotInputs.querySelectorAll(".image-upload-card")].map((card)=> {
+        const image=card.querySelector("[data-image-preview]");
+        return image && !image.hidden && image.getAttribute("src")
+          ? `<div class="render"><img src="${image.src}" alt="Attached render"></div>`
+          : '<div class="render render-placeholder">ATTACH RENDER<br>/ IMAGE</div>';
+      });
       const imageColumns = imageCount === 1 ? 1 : imageCount <= 4 ? 2 : 3;
       const rowCount = rows.length;
-      const rowHeight = Math.max(14, 25 - Math.max(0, rowCount - 3) * 1.4);
-      const rowPadding = rowCount > 8 ? 2 : rowCount > 5 ? 3 : 4;
-      const termsSize = Math.max(5.5, 8 - Math.max(0, rowCount - 5) * 0.35);
+      const rowHeight = Math.max(15, 34 - Math.max(0, rowCount - 3) * 1.8);
+      const rowPadding = rowCount > 12 ? 1 : rowCount > 8 ? 2 : rowCount > 5 ? 4 : 6;
+      const termsSize = Math.max(6.5, 11.5 - Math.max(0, rowCount - 5) * 0.45);
       const terms = [...document.querySelectorAll(".term-entry")].map((entry) => {
         const header = escapeHtml(entry.querySelector('[data-part="header"]').value.trim());
         const details = escapeHtml(entry.querySelector('[data-part="details"]').value).replace(/\r?\n/g, "<br>");
@@ -302,21 +471,20 @@
         source: entry.querySelector("[data-payment-image]").src
       }));
       const paymentCards = payments.map((payment) => `<div class="payment-card"><img src="${payment.source}" alt="${payment.name} QR code"><strong>${payment.name}</strong></div>`).join("");
-      document.getElementById("paper").style.setProperty("--row-height", `${rowHeight}px`);
-      document.getElementById("paper").style.setProperty("--row-padding", `${rowPadding}px`);
-      document.getElementById("paper").style.setProperty("--terms-size", `${termsSize}px`);
+      document.getElementById("paper").style.setProperty("--row-height", `${rowHeight * A4_CSS_UNIT}cqw`);
+      document.getElementById("paper").style.setProperty("--row-padding", `${rowPadding * A4_CSS_UNIT}cqw`);
+      document.getElementById("paper").style.setProperty("--terms-size", `${termsSize * A4_CSS_UNIT}cqw`);
       const businessName = escapeHtml(value("businessName"));
       const businessContact = escapeHtml(value("businessContact"));
       const businessEmail = escapeHtml(value("businessEmail"));
-      document.getElementById("paper").innerHTML = `<div class="paper-header"><div class="logo-line"><img class="logo-image" src="../assets/images/pinoyproto3d-logo.webp" alt="PinoyProto 3D logo"><div class="logo-word">QUOTATION</div></div><div class="meta"><div>QUOTATION NO.: ${value("quoteNo")}</div><div>DATE: ${value("date")}</div><div>CUSTOMER NAME: ${value("customerName")}</div><div>CONTACT NO.: ${value("contact")}</div><div class="wide">ADDRESS: ${value("address")}</div></div></div><div class="paper-body"><h2>PROJECT DETAILS</h2><div class="project-meta"><div>PROJECT NAME: ${value("projectName")}</div><div>BILL TO: ${value("billTo")}</div><div>SHIP TO: ${value("shipTo")}</div></div><table class="quote-table"><thead><tr><th>ITEM</th><th>DESCRIPTION</th><th>MATERIAL</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL PRICE</th></tr></thead><tbody>${cells}</tbody><tfoot><tr><td colspan="4"></td><td class="total-label">GRAND TOTAL</td><td class="total">${money(total)}</td></tr></tfoot></table><div class="lower"><div class="terms"><h3>Terms &amp; Conditions:</h3><div>${terms}</div><h3>Payment Information:</h3><div class="payment-preview">${paymentCards}</div></div><div class="renders" style="--image-columns:${imageColumns}">${slotImages.join("")}</div></div></div><div class="paper-footer"><strong>THANK YOU FOR YOUR TRUST!</strong><div class="business-info">${businessName} | ${businessContact} | ${businessEmail}</div></div>`;
+      document.getElementById("paper").innerHTML = `<div class="paper-header"><div class="logo-line"><img class="logo-image" src="../assets/images/pinoyproto3d-logo.webp" alt="PinoyProto 3D logo"><div class="logo-word">QUOTATION</div></div><div class="meta"><div>QUOTATION NO.: ${value("quoteNo")}</div><div>DATE: ${value("date")}</div><div>CUSTOMER NAME: ${value("customerName")}</div><div>CONTACT NO.: ${value("contact")}</div><div class="wide">ADDRESS: ${value("address")}</div></div></div><div class="paper-body"><h2>PROJECT DETAILS</h2><div class="project-meta"><div>PROJECT NAME: ${value("projectName")}</div><div>BILL TO: ${value("billTo")}</div><div>SHIP TO: ${value("shipTo")}</div></div><table class="quote-table"><thead><tr><th>ITEM</th><th>DESCRIPTION</th><th>MATERIAL</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL PRICE</th></tr></thead><tbody>${cells}</tbody><tfoot><tr><td colspan="4"></td><td class="total-label">GRAND TOTAL</td><td class="total">${money(total)}</td></tr></tfoot></table><div class="lower"><div class="terms"><h3>Terms &amp; Conditions:</h3><div>${terms}</div></div><div class="renders" style="--image-columns:${imageColumns}">${slotImages.join("")}</div></div><section class="payment-section"><h3>Payment Information:</h3><div class="payment-preview">${paymentCards}</div></section></div><div class="paper-footer"><strong>THANK YOU FOR YOUR TRUST!</strong><div class="business-info">${businessName} | ${businessContact} | ${businessEmail}</div></div>`;
     }
+    render();
     const paper = document.getElementById("paper");
     const copyImageButton = document.getElementById("copyImageButton");
     const downloadPdfButton = document.getElementById("downloadPdfButton");
     const exportStatus = document.getElementById("exportStatus");
     const addRecordButton = document.getElementById("addRecordButton");
-    const A4_EXPORT_WIDTH = 794;
-    const A4_EXPORT_HEIGHT = 1123;
     const supabaseClient = window.createAdminSupabaseClient();
     window.installAdminSessionTimeout(supabaseClient);
     let trackerSuggestions = [];
@@ -606,7 +774,7 @@
         name: entry.querySelector("[data-payment-name]").value,
         source: await fileSourceToDataUrl(entry.querySelector("[data-payment-image]").src)
       })));
-      const images = await Promise.all([...document.querySelectorAll("#slotInputs img")].map((image) => fileSourceToDataUrl(image.src)));
+      const images = await Promise.all([...slotInputs.querySelectorAll("[data-image-preview]")].filter((image) => !image.hidden && image.getAttribute("src")).map((image) => fileSourceToDataUrl(image.src)));
       const record = {
         id: matchingRecord ? matchingRecord.id : undefined,
         quotation_number: quotationNumber,

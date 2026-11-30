@@ -148,8 +148,12 @@
     .paste-target-control p { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
     .image-dropzone.paste-target-selected { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255, 114, 0, .18); }
     .image-step { display: flex; align-items: center; gap: 11px; margin: 14px 0 8px; color: var(--ink); font-size: 13px; font-weight: 800; }
-    .image-step-button { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #141a21; background: var(--orange); font: inherit; font-weight: 900; cursor: pointer; }
+    .image-step-button { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #141a21; background: var(--orange); cursor: pointer; }
+    .image-step-button svg { width: 16px; height: 16px; }
     .image-step-button:hover, .image-step-button:focus-visible, .image-step-button[aria-pressed="true"] { background: #ff9b4a; outline: 2px solid #ffb37a; outline-offset: 2px; }
+    .image-clear-button { margin-left: auto; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+    .image-clear-button:hover, .image-clear-button:focus-visible { border-color: var(--orange); color: var(--ink); outline: 2px solid rgba(255, 114, 0, .2); }
+    .image-clear-button[hidden] { display: none; }
     input[type="color"] { min-height: 42px; padding: 4px; }
     textarea { min-height: 74px; resize: vertical; }
     button { cursor: pointer; font-weight: 800; }
@@ -297,7 +301,7 @@
             <option value="img-input-4">Photo 4 — Inset Top</option>
             <option value="img-input-5">Photo 5 — Inset Bottom</option>
           </select>
-          <p id="image-paste-status" aria-live="polite">Select a slot before pasting an image.</p>
+          <p id="image-paste-status" aria-live="polite">Click an image icon or choose a slot before pasting.</p>
         </div>
         
         <!-- Slide Switch Tabs -->
@@ -315,11 +319,12 @@
             <label for="input-hook-sub">Subtext / Lead-in</label>
             <input type="text" id="input-hook-sub" value="Swipe to see our recent 3D prints & custom models ➡️" />
 
-            <div class="image-step"><button class="image-step-button" type="button" data-paste-target="input-hook-bg" aria-label="Select hook background as paste destination" aria-pressed="false">1</button><span>Choose the hook background image</span></div>
+            <div class="image-step"><button class="image-step-button" type="button" data-paste-target="input-hook-bg" aria-label="Select hook background as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Choose the hook background image</span></div>
             <div class="image-dropzone" data-image-upload data-paste-target="input-hook-bg">
-              <input type="file" id="input-hook-bg" accept="image/*" aria-label="Background image" />
-              <div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop background image here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div>
+              <input type="file" id="input-hook-bg" accept="image/png,image/jpeg,image/webp" aria-label="Background image" />
+              <div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop background image here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div>
             </div>
+            <button class="image-clear-button" type="button" data-clear-image="input-hook-bg" hidden>Remove image</button>
           </div>
 
           <!-- PRODUCT SLIDE INPUTS -->
@@ -348,8 +353,8 @@
 
               <!-- PHOTO UPLOADS & BADGES -->
               <div class="upload-group">
-                <div class="image-step" data-paste-target="img-input-1"><button class="image-step-button" type="button" data-paste-target="img-input-1" aria-label="Select Photo 1 as paste destination" aria-pressed="false">1</button><span>Add Photo 1 (Top Left)</span></div>
-                <div class="image-dropzone" data-image-upload data-paste-target="img-input-1"><input type="file" id="img-input-1" accept="image/*" aria-label="Photo 1 (Top Left)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div></div>
+                <div class="image-step" data-paste-target="img-input-1"><button class="image-step-button" type="button" data-paste-target="img-input-1" aria-label="Select Photo 1 as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add Photo 1 (Top Left)</span><button class="image-clear-button" type="button" data-clear-image="img-input-1" hidden>Remove</button></div>
+                <div class="image-dropzone" data-image-upload data-paste-target="img-input-1"><input type="file" id="img-input-1" accept="image/png,image/jpeg,image/webp" aria-label="Photo 1 (Top Left)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>
                 <select id="label-select-1" class="label-dropdown" aria-label="Badge for Photo 1">
                   <option value="BEFORE: CLIENT SKETCH">Badge: BEFORE: CLIENT SKETCH</option>
                   <option value="REFERENCE">Badge: REFERENCE</option>
@@ -357,8 +362,8 @@
                   <option value="OUR 3D MODEL">Badge: OUR 3D MODEL</option>
                 </select>
 
-                <div class="image-step" data-paste-target="img-input-2"><button class="image-step-button" type="button" data-paste-target="img-input-2" aria-label="Select Photo 2 as paste destination" aria-pressed="false">2</button><span>Add Photo 2 (Top Right)</span></div>
-                <div class="image-dropzone" data-image-upload data-paste-target="img-input-2"><input type="file" id="img-input-2" accept="image/*" aria-label="Photo 2 (Top Right)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div></div>
+                <div class="image-step" data-paste-target="img-input-2"><button class="image-step-button" type="button" data-paste-target="img-input-2" aria-label="Select Photo 2 as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add Photo 2 (Top Right)</span><button class="image-clear-button" type="button" data-clear-image="img-input-2" hidden>Remove</button></div>
+                <div class="image-dropzone" data-image-upload data-paste-target="img-input-2"><input type="file" id="img-input-2" accept="image/png,image/jpeg,image/webp" aria-label="Photo 2 (Top Right)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>
                 <select id="label-select-2" class="label-dropdown" aria-label="Badge for Photo 2">
                   <option value="AFTER: 3D MODEL">Badge: AFTER: 3D MODEL</option>
                   <option value="OUR 3D MODEL">Badge: OUR 3D MODEL</option>
@@ -366,19 +371,19 @@
                   <option value="FINAL 3D PRINT">Badge: FINAL 3D PRINT</option>
                 </select>
 
-                <div class="image-step" data-paste-target="img-input-3"><button class="image-step-button" type="button" data-paste-target="img-input-3" aria-label="Select Photo 3 as paste destination" aria-pressed="false">3</button><span>Add Photo 3 (Main Showcase)</span></div>
-                <div class="image-dropzone" data-image-upload data-paste-target="img-input-3"><input type="file" id="img-input-3" accept="image/*" aria-label="Photo 3 (Bottom Main Showcase)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div></div>
+                <div class="image-step" data-paste-target="img-input-3"><button class="image-step-button" type="button" data-paste-target="img-input-3" aria-label="Select Photo 3 as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add Photo 3 (Main Showcase)</span><button class="image-clear-button" type="button" data-clear-image="img-input-3" hidden>Remove</button></div>
+                <div class="image-dropzone" data-image-upload data-paste-target="img-input-3"><input type="file" id="img-input-3" accept="image/png,image/jpeg,image/webp" aria-label="Photo 3 (Bottom Main Showcase)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>
                 <select id="label-select-3" class="label-dropdown" aria-label="Badge for Photo 3">
                   <option value="AFTER: OUR 3D PRINTS">Badge: AFTER: OUR 3D PRINTS</option>
                   <option value="FINAL 3D PRINT">Badge: FINAL 3D PRINT</option>
                   <option value="OUR 3D MODEL">Badge: OUR 3D MODEL</option>
                 </select>
 
-                <div class="image-step" data-paste-target="img-input-4"><button class="image-step-button" type="button" data-paste-target="img-input-4" aria-label="Select Photo 4 as paste destination" aria-pressed="false">4</button><span>Add Photo 4 (Inset Top)</span></div>
-                <div class="image-dropzone" data-image-upload data-paste-target="img-input-4"><input type="file" id="img-input-4" accept="image/*" aria-label="Photo 4 (Bottom Right - Inset Top)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div></div>
+                <div class="image-step" data-paste-target="img-input-4"><button class="image-step-button" type="button" data-paste-target="img-input-4" aria-label="Select Photo 4 as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add Photo 4 (Inset Top)</span><button class="image-clear-button" type="button" data-clear-image="img-input-4" hidden>Remove</button></div>
+                <div class="image-dropzone" data-image-upload data-paste-target="img-input-4"><input type="file" id="img-input-4" accept="image/png,image/jpeg,image/webp" aria-label="Photo 4 (Bottom Right - Inset Top)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>
 
-                <div class="image-step" data-paste-target="img-input-5"><button class="image-step-button" type="button" data-paste-target="img-input-5" aria-label="Select Photo 5 as paste destination" aria-pressed="false">5</button><span>Add Photo 5 (Inset Bottom)</span></div>
-                <div class="image-dropzone" data-image-upload data-paste-target="img-input-5"><input type="file" id="img-input-5" accept="image/*" aria-label="Photo 5 (Bottom Right - Inset Bottom)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>or click to browse, or paste an image</span><span class="image-file-name">No image selected</span></div></div>
+                <div class="image-step" data-paste-target="img-input-5"><button class="image-step-button" type="button" data-paste-target="img-input-5" aria-label="Select Photo 5 as paste destination" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add Photo 5 (Inset Bottom)</span><button class="image-clear-button" type="button" data-clear-image="img-input-5" hidden>Remove</button></div>
+                <div class="image-dropzone" data-image-upload data-paste-target="img-input-5"><input type="file" id="img-input-5" accept="image/png,image/jpeg,image/webp" aria-label="Photo 5 (Bottom Right - Inset Bottom)" /><div class="image-drop-content"><img class="image-drop-thumb" alt=""><strong>Drop photo here</strong><span>PNG, JPG, or WebP up to 10 MB. Click to browse or paste with Ctrl+V/Cmd+V.</span><span class="image-file-name">No image selected</span></div></div>
               </div>
 
               <label for="bg-style-select">Background Pattern</label>
@@ -859,40 +864,96 @@
       bindText('#input-prod-desc', '#preview-prod-desc');
       bindText('#input-prod-cta', '#preview-prod-cta');
       const imageUploadUrls = new WeakMap();
+      const imagePlaceholders = new Map(all('.photo-box img').map((image) => [image.id, image.getAttribute('src')]));
+      const allowedImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+      const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
       function loadUploadedImage(input, file) {
-        if (!file) return;
-        const zone = input.closest('[data-image-upload]');
-        const thumb = zone.querySelector('.image-drop-thumb');
-        const fileName = zone.querySelector('.image-file-name');
-        if (file.type && !file.type.startsWith('image/')) {
-          fileName.textContent = 'Choose an image file';
-          return;
+        if (!file) return Promise.resolve();
+        if (!allowedImageTypes.has(file.type.toLowerCase())) {
+          return Promise.reject(new Error('Choose a PNG, JPG, or WebP image.'));
         }
+        if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+          return Promise.reject(new Error('Each image must be no larger than 10 MB.'));
+        }
+        const zone = input.closest('[data-image-upload]');
+        const url = URL.createObjectURL(file);
+        return new Promise((resolve, reject) => {
+          const candidate = new Image();
+          candidate.onload = () => {
+            const previousUrl = imageUploadUrls.get(input);
+            if (previousUrl) URL.revokeObjectURL(previousUrl);
+            imageUploadUrls.set(input, url);
+            zone.classList.add('has-image');
+            zone.querySelector('.image-file-name').textContent = file.name || 'Image selected';
+            zone.querySelector('.image-drop-thumb').src = url;
+            all('[data-clear-image]').find((button) => button.dataset.clearImage === input.id).hidden = false;
+            if (input.id === 'input-hook-bg') {
+              const background = $('#preview-bg');
+              background.addEventListener('load', drawCurrentPreview, { once: true });
+              background.src = url;
+              background.classList.remove('hidden');
+            } else {
+              const id = input.id.slice(-1);
+              const image = $(`#prev-img-${id}`);
+              const backdrop = $(`#bg-blur-${id}`);
+              image.addEventListener('load', drawCurrentPreview, { once: true });
+              backdrop.addEventListener('load', drawCurrentPreview, { once: true });
+              image.src = backdrop.src = url;
+            }
+            pasteTargetStatus.textContent = `${input.getAttribute('aria-label')} added.`;
+            resolve();
+          };
+          candidate.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('The selected image could not be loaded.'));
+          };
+          candidate.src = url;
+        });
+      }
+      function clearUploadedImage(input) {
+        const zone = input.closest('[data-image-upload]');
         const previousUrl = imageUploadUrls.get(input);
         if (previousUrl) URL.revokeObjectURL(previousUrl);
-        const url = URL.createObjectURL(file);
-        imageUploadUrls.set(input, url);
-        zone.classList.add('has-image');
-        fileName.textContent = file.name || 'Image selected';
-        thumb.src = url;
+        imageUploadUrls.delete(input);
+        input.value = '';
+        zone.classList.remove('has-image', 'dragging');
+        zone.querySelector('.image-drop-thumb').removeAttribute('src');
+        zone.querySelector('.image-file-name').textContent = 'No image selected';
+        all('[data-clear-image]').find((button) => button.dataset.clearImage === input.id).hidden = true;
         if (input.id === 'input-hook-bg') {
           const background = $('#preview-bg');
-          background.src = url;
-          background.classList.remove('hidden');
-          background.addEventListener('load', drawCurrentPreview, { once: true });
-          return;
+          background.removeAttribute('src');
+          background.classList.add('hidden');
+        } else {
+          const id = input.id.slice(-1);
+          const image = $(`#prev-img-${id}`);
+          const backdrop = $(`#bg-blur-${id}`);
+          const placeholder = imagePlaceholders.get(image.id);
+          image.addEventListener('load', drawCurrentPreview, { once: true });
+          backdrop.addEventListener('load', drawCurrentPreview, { once: true });
+          image.src = backdrop.src = placeholder;
         }
-        const id = input.id.slice(-1);
-        const image = $(`#prev-img-${id}`);
-        const backdrop = $(`#bg-blur-${id}`);
-        image.src = backdrop.src = url;
-        image.addEventListener('load', drawCurrentPreview, { once: true });
-        backdrop.addEventListener('load', drawCurrentPreview, { once: true });
+        if (pasteTargetSelect.value === input.id) {
+          pasteTargetSelect.value = '';
+          updatePasteTarget();
+        }
+        drawCurrentPreview();
+        pasteTargetStatus.textContent = `${input.getAttribute('aria-label')} removed.`;
       }
+      all('[data-clear-image]').forEach((button) => button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        clearUploadedImage(document.getElementById(button.dataset.clearImage));
+      }));
       all('[data-image-upload]').forEach((zone) => {
         const input = zone.querySelector('input[type="file"]');
-        input.addEventListener('change', () => {
-          loadUploadedImage(input, input.files[0]);
+        input.addEventListener('change', async () => {
+          try {
+            await loadUploadedImage(input, input.files[0]);
+          } catch (error) {
+            pasteTargetStatus.textContent = error.message;
+          } finally {
+            input.value = '';
+          }
         });
         ['dragenter', 'dragover'].forEach((type) => zone.addEventListener(type, (event) => {
           event.preventDefault();
@@ -902,7 +963,16 @@
           event.preventDefault();
           zone.classList.remove('dragging');
         }));
-        zone.addEventListener('drop', (event) => loadUploadedImage(input, event.dataTransfer.files[0]));
+        zone.addEventListener('drop', async (event) => {
+          const file = event.dataTransfer.files[0];
+          pasteTargetSelect.value = input.id;
+          updatePasteTarget();
+          try {
+            await loadUploadedImage(input, file);
+          } catch (error) {
+            pasteTargetStatus.textContent = error.message;
+          }
+        });
       });
       const pasteTargetSelect = $('#image-paste-target');
       const pasteTargetStatus = $('#image-paste-status');
@@ -912,14 +982,14 @@
         const selectedOption = pasteTargetSelect.selectedOptions[0];
         pasteTargetStatus.textContent = pasteTargetSelect.value
           ? `Pasted images will go to ${selectedOption.textContent}.`
-          : 'Select a slot before pasting an image.';
+          : 'Click an image icon or choose a slot before pasting.';
       }
       all('[data-paste-target]').forEach((target) => target.addEventListener('click', () => {
         pasteTargetSelect.value = target.dataset.pasteTarget;
         updatePasteTarget();
       }));
       pasteTargetSelect.addEventListener('change', updatePasteTarget);
-      document.addEventListener('paste', (event) => {
+      document.addEventListener('paste', async (event) => {
         const item = [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith('image/'));
         if (!item) return;
         event.preventDefault();
@@ -929,7 +999,15 @@
           pasteTargetStatus.textContent = 'Choose a slot in “Paste image into” before pressing Ctrl+V or Cmd+V.';
           return;
         }
-        if (file) loadUploadedImage(document.getElementById(targetId), file);
+        if (!file) {
+          pasteTargetStatus.textContent = 'The pasted image could not be read. Try copying it again.';
+          return;
+        }
+        try {
+          await loadUploadedImage(document.getElementById(targetId), file);
+        } catch (error) {
+          pasteTargetStatus.textContent = error.message;
+        }
       });
       all('#label-select-1, #label-select-2, #label-select-3').forEach((select) => {
         select.addEventListener('change', (event) => {

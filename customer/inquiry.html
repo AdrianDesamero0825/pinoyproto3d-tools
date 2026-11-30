@@ -92,7 +92,7 @@
               <label class="inquiry-description">What should be modelled, and what will it be used for? <span class="optional-label">Optional</span><textarea name="modelDescription" rows="3" maxlength="2000" placeholder="Describe the part, product, or idea and what it needs to do." disabled></textarea><span class="field-help">If you don't have measurements yet, share reference photos or a sketch and tell us what the model needs to do.</span></label>
               <section class="reference-image-section inquiry-description" aria-labelledby="referenceImageStepLabel">
                 <div class="reference-image-step">
-                  <span class="reference-image-step-number" aria-hidden="true">1</span>
+                  <button class="reference-image-target-button" id="referenceImageTargetButton" type="button" aria-label="Select reference image as paste destination" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   <span id="referenceImageStepLabel">Add the reference image</span>
                 </div>
                 <label class="reference-image-label" for="referenceImageInput">Reference image <span class="optional-label">Optional</span></label>
@@ -105,7 +105,7 @@
                     <div class="reference-image-file-name" id="referenceImageFileName"></div>
                   </div>
                 </div>
-                <p id="referenceImageStatus" class="field-help reference-image-status" aria-live="polite">Select a modelling service or click the image area to activate it for pasting.</p>
+                <p id="referenceImageStatus" class="field-help reference-image-status" aria-live="polite">Select a modelling service or click the image icon or area to activate it for pasting.</p>
                 <p id="referenceImageHelp" class="field-help reference-image-help">Drop, paste, or choose one PNG, JPG, or WebP image up to 10 MB. It will be attached privately to your inquiry.</p>
                 <button class="reference-image-remove" id="removeReferenceImage" type="button" hidden>Remove image</button>
               </section>
@@ -244,6 +244,7 @@
       const referenceImageDropzone = document.getElementById("referenceImageDropzone");
       const referenceImageStatus = document.getElementById("referenceImageStatus");
       const referenceImageInput = document.getElementById("referenceImageInput");
+      const referenceImageTargetButton = document.getElementById("referenceImageTargetButton");
       const referenceImagePreview = document.getElementById("referenceImagePreview");
       const referenceImageFileName = document.getElementById("referenceImageFileName");
       const removeReferenceImage = document.getElementById("removeReferenceImage");
@@ -440,6 +441,7 @@
         modelingFields.hidden = !isModeling;
         modelingFields.querySelectorAll("input, textarea").forEach((input) => { input.disabled = !isModeling; });
         referenceImageInput.disabled = !isModeling;
+        referenceImageTargetButton.disabled = !isModeling;
         modelFilesInput.disabled = !isPrinting;
         intendedUseInput.disabled = !isPrinting;
         intendedUseOptions.forEach((option) => { option.required = isPrinting; });
@@ -549,6 +551,7 @@
         if (resetTarget) {
           referenceImageTargetSelected = false;
           referenceImageDropzone.classList.remove("paste-target-selected");
+          referenceImageTargetButton.setAttribute("aria-pressed", "false");
         }
         referenceImageDropzone.classList.remove("dragging");
         uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind !== "reference-image");
@@ -563,10 +566,12 @@
         if (referenceImageInput.disabled) return;
         referenceImageTargetSelected = true;
         referenceImageDropzone.classList.add("paste-target-selected");
+        referenceImageTargetButton.setAttribute("aria-pressed", "true");
         referenceImageStatus.textContent = "Pasted images will go to this reference image slot.";
       }
 
       referenceImageDropzone.addEventListener("click", selectReferenceImageTarget);
+      referenceImageTargetButton.addEventListener("click", selectReferenceImageTarget);
       referenceImageInput.addEventListener("change", async () => {
         const file = referenceImageInput.files[0];
         if (!file) return;
@@ -613,7 +618,7 @@
         if (!imageItem || referenceImageInput.disabled) return;
         event.preventDefault();
         if (!referenceImageTargetSelected) {
-          referenceImageStatus.textContent = "Select the numbered reference image step or click its drop area before pasting.";
+          referenceImageStatus.textContent = "Select the reference image icon or click its drop area before pasting.";
           return;
         }
         const file = imageItem.getAsFile();

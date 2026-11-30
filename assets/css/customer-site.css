@@ -1079,7 +1079,10 @@ body {
 
 .reference-image-section { display: grid; gap: 10px; padding: 0; border: 0; background: none; }
 .reference-image-step { display: flex; align-items: center; gap: 11px; margin-bottom: 7px; color: var(--color-text-strong); font-weight: 800; }
-.reference-image-step-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #141a21; background: var(--color-accent); font-weight: 900; }
+.reference-image-target-button { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: #141a21; background: var(--color-accent); cursor: pointer; }
+.reference-image-target-button svg { width: 16px; height: 16px; }
+.reference-image-target-button:hover:not(:disabled), .reference-image-target-button:focus-visible, .reference-image-target-button[aria-pressed="true"] { outline: 2px solid #ffb37a; outline-offset: 2px; }
+.reference-image-target-button:disabled { cursor: not-allowed; opacity: .5; }
 .reference-image-label { display: block; margin: 0; color: var(--color-text-strong); font-size: 13px; font-weight: 700; }
 .reference-image-dropzone { position: relative; display: grid; place-items: center; min-height: 137px; padding: 18px; border: 1px dashed var(--color-control-border); border-radius: 13px; background: rgba(5,13,23,.35); text-align: center; transition: border-color .2s, background .2s, box-shadow .2s; }
 .reference-image-dropzone:hover, .reference-image-dropzone.dragging, .reference-image-dropzone.paste-target-selected { border-color: var(--color-accent); background: rgba(26,35,46,.8); }

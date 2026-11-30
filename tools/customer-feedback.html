@@ -51,12 +51,12 @@
     .panel { border: 1px solid var(--line); background: var(--color-panel-translucent); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
     .controls { min-width: 0; padding: clamp(16px, 3vw, 22px); }
     .step { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; font-weight: 800; }
-    .number {
+    .image-target-button {
       display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%;
-      padding: 0; color: #141a21; background: var(--orange); font: inherit; font-weight: 900;
-      cursor: pointer;
+      padding: 0; color: #141a21; background: var(--orange); cursor: pointer;
     }
-    .number:hover, .number:focus-visible, .number.selected {
+    .image-target-button svg { width: 16px; height: 16px; }
+    .image-target-button:hover, .image-target-button:focus-visible, .image-target-button.selected {
       background: var(--orange-dark); outline: 2px solid #ffb37a; outline-offset: 2px;
     }
     .field { margin-bottom: 17px; }
@@ -71,7 +71,7 @@
       border: 1px dashed #516276; border-radius: 13px; background: #111a24; text-align: center;
       transition: border-color .2s, background .2s;
     }
-    .dropzone:hover, .dropzone.dragging { border-color: var(--orange); background: #1a232e; }
+    .dropzone:hover, .dropzone.dragging, .dropzone.paste-target-selected { border-color: var(--orange); background: #1a232e; }
     .dropzone:focus-within { outline: 2px solid rgba(255, 114, 0, .3); outline-offset: 2px; }
     .dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .dropzone strong { display: block; margin-bottom: 3px; }
@@ -120,7 +120,7 @@
       h1 { font-size: clamp(29px, 10vw, 38px); }
       .intro { font-size: 14px; }
       .step { gap: 9px; font-size: 14px; }
-      .number { flex: 0 0 30px; width: 30px; height: 30px; }
+      .image-target-button { flex: 0 0 30px; width: 30px; height: 30px; }
       .dropzone { min-height: 120px; padding: 14px 10px; }
       .actions { display: grid; grid-template-columns: 1fr 1fr; }
       .actions button { width: 100%; min-height: 46px; padding-inline: 10px; }
@@ -165,21 +165,21 @@
 
       <section class="workspace">
         <div class="panel controls">
-        <div class="step"><button class="number" type="button" data-input="feedbackInput" aria-label="Select customer screenshot paste target" aria-pressed="false">1</button><span>Add the customer screenshot</span></div>
+        <div class="step"><button class="image-target-button" type="button" data-input="feedbackInput" aria-label="Select customer screenshot paste target" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add the customer screenshot</span></div>
         <div class="field">
           <label for="feedbackInput">Feedback screenshot</label>
           <div class="dropzone" data-input="feedbackInput">
-            <input id="feedbackInput" type="file" accept="image/*">
-            <div class="drop-content"><strong>Drop an image here</strong><span>or click to browse - paste an image with Ctrl+V</span><div class="file-name" id="feedbackName"></div></div>
+            <input id="feedbackInput" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="feedbackName">
+            <div class="drop-content"><strong>Drop an image here</strong><span>Choose PNG, JPG, or WebP up to 10 MB; paste with Ctrl+V or Cmd+V.</span><div class="file-name" id="feedbackName"></div></div>
           </div>
         </div>
 
-        <div class="step"><button class="number" type="button" data-input="productInput" aria-label="Select product image paste target" aria-pressed="false">2</button><span>Add the product image</span></div>
+        <div class="step"><button class="image-target-button" type="button" data-input="productInput" aria-label="Select product image paste target" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m5 17 4.5-4.5 3.2 3.2 2.4-2.4L19 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>Add the product image</span></div>
         <div class="field">
           <label for="productInput">Product photo</label>
           <div class="dropzone" data-input="productInput">
-            <input id="productInput" type="file" accept="image/*">
-            <div class="drop-content"><strong>Drop an image here</strong><span>or click to browse - paste an image with Ctrl+V</span><div class="file-name" id="productName"></div></div>
+            <input id="productInput" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="productName">
+            <div class="drop-content"><strong>Drop an image here</strong><span>Choose PNG, JPG, or WebP up to 10 MB; paste with Ctrl+V or Cmd+V.</span><div class="file-name" id="productName"></div></div>
           </div>
         </div>
 
@@ -192,7 +192,7 @@
           <button id="generateButton" disabled>Confirm &amp; generate</button>
           <button class="secondary" id="clearButton" type="button">Clear</button>
         </div>
-        <p class="status" id="status" aria-live="polite">Choose both images to enable generation. Select an image step before pasting.</p>
+        <p class="status" id="status" aria-live="polite">Choose both images to enable generation. Select an image icon before pasting.</p>
         </div>
 
         <div class="panel preview-panel">
@@ -223,6 +223,9 @@
     const status = document.getElementById("status");
     const files = { feedback: null, product: null };
     const images = { feedback: null, product: null, template: null };
+    const imageUrls = { feedback: null, product: null };
+    const allowedImageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     let pasteTarget = null;
 
     function setStatus(message, kind) {
@@ -231,18 +234,20 @@
     }
 
     function resetRenderer() {
+      Object.values(imageUrls).forEach((url) => { if (url) URL.revokeObjectURL(url); });
+      imageUrls.feedback = imageUrls.product = null;
       files.feedback = files.product = null;
       images.feedback = images.product = null;
       feedbackInput.value = productInput.value = "";
       fileNameInput.value = "";
-      document.querySelectorAll(".thumb, .file-name").forEach((element) => element.remove());
-      document.querySelectorAll(".drop-content").forEach((element) => element.insertAdjacentHTML("beforeend", '<div class="file-name"></div>'));
+      document.querySelectorAll(".thumb").forEach((element) => element.remove());
+      document.querySelectorAll(".file-name").forEach((element) => { element.textContent = ""; });
       generateButton.disabled = true;
       copyButton.disabled = true;
       downloadButton.disabled = true;
       ctx.clearRect(0, 0, SIZE, SIZE);
       selectPasteTarget(null);
-      setStatus("Choose both images to enable generation. Select an image step before pasting.");
+      setStatus("Choose both images to enable generation. Select an image icon before pasting.");
     }
 
     function loadImage(source) {
@@ -283,41 +288,58 @@
     }
 
     async function readFile(file, target) {
-      if (!file || (file.type && !file.type.startsWith("image/"))) {
-        setStatus("Please choose an image file.", "error");
+      if (!file || !allowedImageTypes.has(file.type.toLowerCase())) {
+        setStatus("Choose a PNG, JPG, or WebP image.", "error");
+        return;
+      }
+      if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+        setStatus("Each image must be no larger than 10 MB.", "error");
         return;
       }
       const imageUrl = URL.createObjectURL(file);
+      try {
+        images[target] = await loadImage(imageUrl);
+      } catch (error) {
+        URL.revokeObjectURL(imageUrl);
+        throw error;
+      }
+      if (imageUrls[target]) URL.revokeObjectURL(imageUrls[target]);
+      imageUrls[target] = imageUrl;
       files[target] = file;
-      images[target] = await loadImage(imageUrl);
       const nameElement = document.getElementById(target + "Name");
       nameElement.textContent = file.name || "Pasted image";
       const dropzone = nameElement.closest(".dropzone");
       dropzone.querySelector(".thumb")?.remove();
-      dropzone.querySelector(".drop-content").insertAdjacentHTML("afterbegin", '<img class="thumb" alt="">');
-      dropzone.querySelector(".thumb").src = images[target].src;
+      const thumbnail = document.createElement("img");
+      thumbnail.className = "thumb";
+      thumbnail.alt = `${target === "product" ? "Product photo" : "Feedback screenshot"} preview`;
+      thumbnail.src = imageUrl;
+      dropzone.querySelector(".drop-content").prepend(thumbnail);
       generateButton.disabled = !(images.feedback && images.product);
       if (images.feedback && images.product) setStatus("Both images are ready. Confirm to generate.");
     }
 
     function handleInput(event, target) {
       const file = event.target.files && event.target.files[0];
-      if (file) readFile(file, target).catch(() => setStatus("The selected image could not be loaded.", "error"));
+      if (file) readFile(file, target).catch(() => setStatus("The selected image could not be loaded.", "error")).finally(() => { event.target.value = ""; });
     }
 
     feedbackInput.addEventListener("change", (event) => handleInput(event, "feedback"));
     productInput.addEventListener("change", (event) => handleInput(event, "product"));
     function selectPasteTarget(target) {
       pasteTarget = target;
-      document.querySelectorAll(".number[data-input]").forEach((stepButton) => {
+      document.querySelectorAll(".image-target-button[data-input]").forEach((stepButton) => {
         const selected = Boolean(target) && stepButton.dataset.input === target + "Input";
         stepButton.classList.toggle("selected", selected);
         stepButton.setAttribute("aria-pressed", String(selected));
       });
+      document.querySelectorAll(".dropzone").forEach((zone) => {
+        zone.classList.toggle("paste-target-selected", Boolean(target) && zone.dataset.input === target + "Input");
+      });
       if (target) setStatus(`Pasted images will go to the ${target === "product" ? "product photo" : "customer screenshot"}.`);
     }
 
-    document.querySelectorAll(".number[data-input]").forEach((stepButton) => {
+    document.querySelectorAll(".image-target-button[data-input]").forEach((stepButton) => {
       const input = document.getElementById(stepButton.dataset.input);
       stepButton.addEventListener("click", () => {
         selectPasteTarget(stepButton.dataset.input === "productInput" ? "product" : "feedback");
@@ -329,7 +351,7 @@
       if (!imageItem) return;
       event.preventDefault();
       if (!pasteTarget) {
-        setStatus("Select a numbered image step or click its drop area before pasting.", "error");
+        setStatus("Select an image icon or click its drop area before pasting.", "error");
         return;
       }
       const file = imageItem.getAsFile();

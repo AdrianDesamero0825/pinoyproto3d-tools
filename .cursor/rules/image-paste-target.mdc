@@ -6,8 +6,8 @@ alwaysApply: false
 
 # Image attachment standard
 
-- Use a numbered image step and a dashed drop zone that supports drag-and-drop, click-to-browse, and Ctrl+V/Cmd+V paste. Show a preview and filename, and provide a clear remove or reset action.
-- Paste handlers must write only to an explicitly selected image destination. A numbered step, clicking the drop zone, or choosing the service that reveals a single associated image field may select it. Do not select a destination on page load or infer it from a text field's focus.
+- Use a clickable image-icon button and a dashed drop zone that supports drag-and-drop, click-to-browse, and Ctrl+V/Cmd+V paste. Show a preview and filename, and provide a clear remove or reset action.
+- Paste handlers must write only to an explicitly selected image destination. Clicking the image icon or drop zone, or choosing the service that reveals a single associated image field, may select it. Do not select a destination on page load or infer it from a text field's focus.
 - Visibly highlight the selected destination and provide clear feedback when an image is pasted without one.
-- State the accepted image formats and any size limit, validate the type and applicable size limit before accepting, and surface validation or preview errors in the interface.
+- Accept PNG, JPEG, or WebP images up to 10 MB each. Validate the MIME type and size before accepting, and surface validation or preview errors in the interface.
 - Keep ordinary text pastes in text fields unaffected.
