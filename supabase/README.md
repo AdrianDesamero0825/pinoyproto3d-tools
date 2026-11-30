@@ -2,6 +2,17 @@
 
 Apply migrations in filename order with the Supabase CLI or the SQL editor.
 
+## Production migration history reconciliation
+
+On 2026-11-30, the four existing production migration records were matched to their local SQL by name and the local filenames were aligned to the recorded versions:
+
+- `20261129082131_payment_ledger_integrity.sql`
+- `20261129082917_business_workflow_access_hardening.sql`
+- `20261129083048_business_table_privilege_cleanup.sql`
+- `20261129170532_filament_inventory_with_initial_matte_black.sql`
+
+The effects of the earlier `20261118000000` through `20261118070000` migrations were verified against live tables, constraints, policies, functions, triggers, and indexes. Their history rows are not yet repaired: the connected SQL executor is read-only and the CLI connection is currently unavailable. Do not run `db push` until an authorized CLI session has recorded those eight versions as applied and `supabase migration list --remote` agrees with this directory. This history repair must not apply the pending inquiry or tracker-delete migrations.
+
 ## Full business model
 
 Apply `migrations/20261118000000_full_business_model.sql` once. It:
@@ -36,7 +47,7 @@ Apply `migrations/20261118060000_remove_legacy_public_policies.sql` after the pa
 
 Apply `migrations/20261118070000_atomic_quotation_workflow.sql` after the legacy-policy cleanup. The quotation maker sends the quotation payload to one transactional security-definer function that creates the quotation, project, tracker, and revision linkage together. Any failure rolls back the complete workflow instead of leaving an orphan quotation. The previous two-step synchronization RPC is no longer executable by authenticated clients.
 
-Apply `migrations/20261129100000_payment_ledger_integrity.sql` after the atomic quotation workflow. It imports any tracker-paid amounts missing from the ledger as opening balances with no invented payment date, makes payment rows append-only, prevents direct edits to tracker paid totals, and adds an idempotent transaction for recording payments, refunds, and admin adjustments. The migration stops with an explicit error if historical linked ledger totals exceed a tracker total or a legacy payment cannot be linked to exactly one tracker; reconcile that data before retrying.
+Apply `migrations/20261129082131_payment_ledger_integrity.sql` after the atomic quotation workflow. It imports any tracker-paid amounts missing from the ledger as opening balances with no invented payment date, makes payment rows append-only, prevents direct edits to tracker paid totals, and adds an idempotent transaction for recording payments, refunds, and admin adjustments. The migration stops with an explicit error if historical linked ledger totals exceed a tracker total or a legacy payment cannot be linked to exactly one tracker; reconcile that data before retrying.
 
 After this migration, authenticated clients can read payment history but cannot insert, update, delete, or truncate ledger rows directly; payment changes must use the guarded RPC.
 
@@ -44,9 +55,9 @@ Deploy the updated Customer Tracker page before applying the payment-ledger migr
 
 ## Business workflow access hardening
 
-Apply `migrations/20261129110000_business_workflow_access_hardening.sql` after the payment-ledger migration. It removes legacy quotation mutation policies and narrows execution privileges for business workflow and membership functions.
+Apply `migrations/20261129082917_business_workflow_access_hardening.sql` after the payment-ledger migration. It removes legacy quotation mutation policies and narrows execution privileges for business workflow and membership functions.
 
-Apply `migrations/20261129120000_business_table_privilege_cleanup.sql` after the access-hardening migration. It removes table privileges that browser roles do not need, including `TRUNCATE`.
+Apply `migrations/20261129083048_business_table_privilege_cleanup.sql` after the access-hardening migration. It removes table privileges that browser roles do not need, including `TRUNCATE`.
 
 These migrations change database access. Inspect the live policies, grants, function dependencies, and migration history before applying them, then verify the intended anonymous, member, operator, admin, and owner behavior.
 
@@ -62,10 +73,10 @@ Before applying, verify the target project's migration history matches its actua
 
 The customer form writes to `public.customer_inquiries` through the `customer-inquiry` Edge Function. Anonymous users have no table read or write grants. The function validates the form, verifies Cloudflare Turnstile server-side, applies the private rate limit, and inserts through the server-side Supabase key. Active business members can read the queue in Customer Tracker; only admins can update inquiry status.
 
-After reconciling the project's migration history and applying the business workflow hardening and privilege-cleanup migrations above, apply `migrations/20261129130000_customer_inquiries.sql`, `migrations/20261129140000_customer_inquiry_submission.sql`, `migrations/20261129150000_customer_inquiry_service_offers.sql`, and `migrations/20261129160000_customer_inquiry_file_uploads.sql` in filename order. The service-offers migration updates allowed labels to match the form. The file-uploads migration adds the uploaded-file metadata and private storage bucket; apply it before accepting inquiries that include uploaded files. Configure the Turnstile site key for `pinoyproto3d.stream` and `www.pinoyproto3d.stream`, set `TURNSTILE_SECRET_KEY` in Supabase Edge Function secrets, and deploy both `customer-inquiry` and `customer-inquiry-upload`. The form's public Turnstile site key belongs in the `turnstile-site-key` meta tag in `customer/inquiry.html`; it is not a secret. The secret key must never be added to that page or committed to the repository.
+After reconciling the project's migration history and applying the business workflow hardening and privilege-cleanup migrations above, apply `migrations/20261129130000_customer_inquiries.sql`, `migrations/20261129140000_customer_inquiry_submission.sql`, `migrations/20261129150000_customer_inquiry_service_offers.sql`, and `migrations/20261129160000_customer_inquiry_file_uploads.sql` in filename order. The service-offers migration updates allowed labels to match the form. The file-uploads migration adds the uploaded-file metadata and private storage bucket; apply it before accepting inquiries that include uploaded files. The form supports up to five total private attachments: STL, OBJ, STEP, 3MF, and ZIP files up to 100 MB each, plus at most one optional PNG, JPG, or WebP reference image up to 10 MB. Selecting a modelling service automatically activates the single reference-image paste target. Configure the Turnstile site key for `pinoyproto3d.stream` and `www.pinoyproto3d.stream`, set `TURNSTILE_SECRET_KEY` in Supabase Edge Function secrets, and deploy both `customer-inquiry` and `customer-inquiry-upload`. The form's public Turnstile site key belongs in the `turnstile-site-key` meta tag in `customer/inquiry.html`; it is not a secret. The secret key must never be added to that page or committed to the repository.
 
 `supabase/config.toml` disables JWT verification for this public function. This is intentional: the function separately checks the website origin and publishable API key, validates a single-use Turnstile token, and enforces the rate limit before saving. Do not grant anonymous access to the inquiry table as a workaround for a function failure.
 
-After those inquiry migrations, apply `migrations/20261129170000_filament_inventory.sql`. It creates whole-spool inventory with browser-role access restricted to admins. Deploy `available-filament-colors` and the updated `customer-inquiry` function together with the updated customer page: the public availability function returns only color names and swatches for positive-stock rows, and inquiry submission rechecks each selected color against current stock. Customers never receive the spool quantities. The availability function also has JWT verification disabled in `supabase/config.toml`; it independently checks the allowed production website origins, HTTP(S) loopback development origins (`localhost` and `127.0.0.1`), and publishable API key, then reads inventory with its server-only key. `file://` pages remain disallowed. Do not deploy the migration or functions until migration history and target environment are reconciled as described above.
+After those inquiry migrations, apply `migrations/20261129170532_filament_inventory_with_initial_matte_black.sql`. It creates whole-spool inventory with browser-role access restricted to admins. Then apply `migrations/20261130180000_customer_inquiry_upload_rate_limit.sql` before deploying the updated `customer-inquiry-upload` function; it gives upload preparation its own private hashed-IP rate limit so attachment batches do not consume the separate inquiry-submission quota. Deploy `available-filament-colors`, `customer-inquiry`, and `customer-inquiry-upload` with the updated customer page: the public availability function returns only color names and swatches for positive-stock rows, and inquiry submission rechecks each selected color against current stock. Customers never receive the spool quantities. These public functions independently check the allowed production origins, HTTP(S) loopback development origins (`localhost` and `127.0.0.1`), and publishable API key as applicable. `file://` pages remain disallowed. For local submission tests, configure the Turnstile site key and server secret for the loopback hostnames too. Do not deploy the migration or functions until migration history and target environment are reconciled as described above.
 
 These are repository changes only. Do not apply the migrations or deploy the functions until the live migration history, Turnstile site key/secret, and target environment have been reviewed.

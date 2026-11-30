@@ -2,7 +2,7 @@
 
 **Purpose:** a reference map for the owner and future coding agents. Read this before changing connected services or server behavior.
 
-**Last reviewed:** 2026-11-29 (Asia/Manila)
+**Last reviewed:** 2026-11-30 (Asia/Manila)
 **Scope:** repository inventory and architecture. Current account-specific security findings belong in the local-only, git-ignored `docs/private/SYSTEM_AUDIT.md` when present. Do not copy that file into public pages, commits, or messages to third parties.
 
 ## At a glance
@@ -54,7 +54,7 @@ flowchart LR
 | Supabase Postgres | Business quotations, trackers, projects, payments, inquiries, memberships, and audit events | Database schema and policy changes are under `supabase/migrations/` |
 | `customer-inquiry` Edge Function | Public inquiry validation, Turnstile verification, rate limiting, and server-side queue insertion | `supabase/functions/customer-inquiry/`; secrets stay in Supabase Function secrets |
 | `customer-inquiry-upload` Edge Function | Validates print-file metadata and Turnstile, then issues short-lived upload links for a private inquiry-file bucket | `supabase/functions/customer-inquiry-upload/`; files stay private in Supabase Storage |
-| Filament inventory | Admin-managed whole-spool stock; customers can read only available color names and swatches through a public Edge Function | `tools/filament-inventory.html`; `supabase/migrations/20261129170000_filament_inventory.sql`; `supabase/functions/available-filament-colors/` |
+| Filament inventory | Admin-managed whole-spool stock; customers can read only available color names and swatches through a public Edge Function | `tools/filament-inventory.html`; `supabase/migrations/20261129170532_filament_inventory_with_initial_matte_black.sql`; `supabase/functions/available-filament-colors/` |
 | Cloudflare DNS / Access / Tunnel | Public Studio hostname, Access sign-in, tunnel to local services | Live account state can change; inspect Cloudflare before relying on a past scan |
 | Bambu Studio desktop | Browser-streamed Linux desktop in Docker | `server/bambu-studio/`; deployed topology must be checked on Proxmox |
 | Bambu control API | Admin-only status, session list, start, and stop actions | `server/bambu-control/` |
@@ -63,7 +63,7 @@ flowchart LR
 
 ## Local website preview
 
-Serve the repository root with a local static-file server and open `/` or `/index.html`; opening pages with `file://` does not provide a usable website origin. The root `index.html` redirects to `customer/index.html`, allowing the customer page, shared assets, inquiry page, and tools navigation to resolve from the source tree. This redirect is local-preview support only: the Pages workflow stages `customer/index.html` as the published root `index.html`. The `available-filament-colors` function permits HTTP(S) loopback origins (`localhost` and `127.0.0.1`) for local previews, in addition to the production website origins.
+Serve the repository root with a local static-file server and open `/` or `/index.html`; opening pages with `file://` does not provide a usable website origin. The root `index.html` redirects to `customer/index.html`, allowing the customer page, shared assets, inquiry page, and tools navigation to resolve from the source tree. This redirect is local-preview support only: the Pages workflow stages `customer/index.html` as the published root `index.html`. The `available-filament-colors`, `customer-inquiry`, and `customer-inquiry-upload` function sources permit HTTP(S) loopback origins (`localhost` and `127.0.0.1`) for local previews, in addition to the production website origins. Local inquiry submissions still require the matching Turnstile hostname configuration and deployed backend resources.
 
 ## Public hostname and tunnel map
 
@@ -81,10 +81,10 @@ Cloudflare live state and Supabase live state are intentionally kept out of this
 
 ### Customer inquiry intake
 
-1. The public inquiry form requests short-lived signed upload URLs from `customer-inquiry-upload` for optional STL, OBJ, STEP, 3MF, and ZIP files (up to five files, 100 MB each). The server validates file metadata, website origin, publishable key, Turnstile, and a hashed-IP rate limit before creating upload URLs.
+1. The public inquiry form requests short-lived signed upload URLs from `customer-inquiry-upload` for optional STL, OBJ, STEP, 3MF, and ZIP files (up to five attachments, 100 MB each) and one optional PNG, JPG, or WebP reference image (10 MB). Selecting a modelling service automatically activates its single reference-image paste target. The server validates file metadata, website origin, publishable key, Turnstile, and a hashed-IP upload rate limit before creating upload URLs.
 2. Customers upload directly to the private `customer-inquiry-files` Storage bucket. The inquiry function verifies the stored objects and records their private paths and file names with the inquiry; it does not make files public.
 3. The `customer-inquiry` function checks the allowed website origin and publishable key, validates the fields and uploaded objects, and verifies the single-use Turnstile token with Cloudflare using the server-only secret.
-4. Selected filament colors are checked against the current positive-stock inventory before a private hashed-IP rate limit is checked and the function inserts into `customer_inquiries` with its server-side Supabase key.
+4. Selected filament colors are checked against the current positive-stock inventory before a separate private hashed-IP submission rate limit is checked and the function inserts into `customer_inquiries` with its server-side Supabase key.
 5. The Customer Tracker queue reads inquiries and creates temporary signed download links for uploaded files for active business members. RLS and column grants limit status updates to admins; anonymous users cannot read inquiry rows or private files.
 
 The inquiry schema, upload bucket, functions, and queue are repository implementations. Before accepting live inquiries, verify the production table, private bucket, function deployments, and Turnstile configuration. Reconcile migration history before applying migrations; configure the public Turnstile site key and private secret, then deploy `customer-inquiry`, `customer-inquiry-upload`, and `available-filament-colors`. The 100 MB bucket limit also depends on the project's global Storage limit and plan.
@@ -93,7 +93,7 @@ The inquiry schema, upload bucket, functions, and queue are repository implement
 
 The Filament Inventory tool is available to business admins through the seller workspace. It stores color names, hex swatches, and whole-spool quantities in `public.filament_inventory`; RLS restricts browser-role access to business admins. The public `available-filament-colors` Edge Function uses a server-side key and returns names and swatches for colors with positive stock, never quantities. It allows only the production website origins and HTTP(S) loopback development origins; `file://` pages are rejected. The customer inquiry page uses that list for its color picker, and `customer-inquiry` checks selected colors against current stock before saving, rejecting stale or fabricated choices.
 
-This feature is **repository verified, not live verified**. It depends on `20261129170000_filament_inventory.sql` and the deployed `available-filament-colors` and updated `customer-inquiry` functions.
+The inventory table and initial stock are live verified; the public color function was live verified on 2026-11-30. Inquiry submissions remain unavailable until their migrations, functions, and Turnstile configuration are live.
 
 ### Bambu Studio remote desktop and controls
 
@@ -174,7 +174,7 @@ docs/SYSTEM_OVERVIEW.md             This architecture and audit reference
 2. Remove old permissive policies explicitly in a new reviewed migration.
 3. Verify anon cannot read or write customer data and verify each authenticated role's intended actions.
 4. Run Supabase security/performance/health advisors.
-5. Record whether the migration was applied to production. Reconcile the migration history with the live schema before using `db push`; never replay migrations based only on local filenames or assumptions about the history table.
+5. Record whether the migration was applied to production. On 2026-11-30, the four existing production records were matched to their local migration sources and filenames aligned; eight older verified baseline effects still need history-only repair. Review `supabase/README.md` before using `db push`; never replay migrations based only on filenames or assumptions about the history table.
 
 ## Keep this map current
 

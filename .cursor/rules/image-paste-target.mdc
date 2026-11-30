@@ -1,12 +1,13 @@
 ---
-description: Keep image paste actions explicit and scoped to a selected upload slot
-globs: tools/*.html
+description: Standardize image attachments with explicit paste targets and drop zones
+globs: "**/*.html"
 alwaysApply: false
 ---
 
-# Image paste targeting
+# Image attachment standard
 
-- Image paste handlers must write only to an explicitly selected image upload slot. A dedicated numbered step or paste-target selector may set the destination.
-- Do not infer the paste destination from a text field's focus, and do not choose a default destination.
-- Show the active destination in the interface and provide clear feedback when an image is pasted without a selected destination.
+- Use a numbered image step and a dashed drop zone that supports drag-and-drop, click-to-browse, and Ctrl+V/Cmd+V paste. Show a preview and filename, and provide a clear remove or reset action.
+- Paste handlers must write only to an explicitly selected image destination. A numbered step, clicking the drop zone, or choosing the service that reveals a single associated image field may select it. Do not select a destination on page load or infer it from a text field's focus.
+- Visibly highlight the selected destination and provide clear feedback when an image is pasted without one.
+- State the accepted image formats and any size limit, validate the type and applicable size limit before accepting, and surface validation or preview errors in the interface.
 - Keep ordinary text pastes in text fields unaffected.

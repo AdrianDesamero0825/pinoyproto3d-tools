@@ -86,11 +86,35 @@
               </label>
             </div>
           </fieldset>
-          <label class="inquiry-description" id="generalReferenceField" hidden>CAD sketch, reference, or existing file link <span class="optional-label">Optional</span><input name="generalReferenceUrl" type="url" maxlength="500" placeholder="https://..." disabled><span class="field-help">A sketch, dimensions, photo, or reference link can help us understand the CAD work.</span></label>
-          <div class="inquiry-printing-fields" id="printingFields" hidden>
-            <h3>3D printing specifications</h3>
+          <section class="inquiry-modeling-fields" id="modelingFields" aria-labelledby="modelingFieldsHeading" hidden>
+            <h3 id="modelingFieldsHeading">3D Modelling details</h3>
             <div class="inquiry-grid">
-              <label class="inquiry-description">3D file(s) upload <span class="optional-label">Optional</span><input id="modelFilesInput" type="file" accept=".stl,.obj,.step,.stp,.3mf,.zip" multiple><span class="field-help">Upload up to 5 STL, OBJ, STEP, 3MF, or ZIP files. Maximum 100 MB per file. Files are stored privately in Supabase and shared with the business team for this inquiry.</span></label>
+              <label class="inquiry-description">What should be modelled, and what will it be used for? <span class="optional-label">Optional</span><textarea name="modelDescription" rows="3" maxlength="2000" placeholder="Describe the part, product, or idea and what it needs to do." disabled></textarea><span class="field-help">If you don't have measurements yet, share reference photos or a sketch and tell us what the model needs to do.</span></label>
+              <section class="reference-image-section inquiry-description" aria-labelledby="referenceImageStepLabel">
+                <div class="reference-image-step">
+                  <span class="reference-image-step-number" aria-hidden="true">1</span>
+                  <span id="referenceImageStepLabel">Add the reference image</span>
+                </div>
+                <label class="reference-image-label" for="referenceImageInput">Reference image <span class="optional-label">Optional</span></label>
+                <div class="reference-image-dropzone" id="referenceImageDropzone">
+                  <input id="referenceImageInput" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a reference image" aria-describedby="referenceImageStatus referenceImageHelp" disabled>
+                  <div class="reference-image-drop-content">
+                    <img class="reference-image-preview" id="referenceImagePreview" alt="Reference image preview" hidden>
+                    <strong>Drop an image here</strong>
+                    <span>or click to browse - paste an image with Ctrl+V or Cmd+V</span>
+                    <div class="reference-image-file-name" id="referenceImageFileName"></div>
+                  </div>
+                </div>
+                <p id="referenceImageStatus" class="field-help reference-image-status" aria-live="polite">Select a modelling service or click the image area to activate it for pasting.</p>
+                <p id="referenceImageHelp" class="field-help reference-image-help">Drop, paste, or choose one PNG, JPG, or WebP image up to 10 MB. It will be attached privately to your inquiry.</p>
+                <button class="reference-image-remove" id="removeReferenceImage" type="button" hidden>Remove image</button>
+              </section>
+            </div>
+          </section>
+          <section class="inquiry-printing-fields" id="printingFields" aria-labelledby="printingFieldsHeading" hidden>
+            <h3 id="printingFieldsHeading">3D printing specifications</h3>
+            <div class="inquiry-grid">
+              <label class="inquiry-description">3D file(s) upload <span class="optional-label">Optional</span><input id="modelFilesInput" type="file" accept=".stl,.obj,.step,.stp,.3mf,.zip" multiple><span class="field-help">Upload up to 5 files total, including any reference image. STL, OBJ, STEP, 3MF, or ZIP files can be up to 100 MB each. Files are stored privately in Supabase and shared with the business team for this inquiry.</span></label>
               <div class="inquiry-description model-file-list" id="modelFileList" aria-live="polite"></div>
               <label class="inquiry-description">Google Drive link <span class="optional-label">Optional</span><input id="printReferenceInput" name="referenceUrl" type="url" maxlength="500" placeholder="https://drive.google.com/..." disabled><span class="field-help">If your file is larger than 100 MB, paste a Google Drive link here. Please set access to “Anyone with the link.”</span></label>
               <fieldset class="intended-use-picker" id="intendedUseInput" disabled>
@@ -135,7 +159,7 @@
                 </div>
               </fieldset>
             </div>
-          </div>
+          </section>
         </section>
 
         <section class="inquiry-form-section" aria-labelledby="deliverySectionHeading">
@@ -216,6 +240,13 @@
       const intendedUseCurrent = document.getElementById("intendedUseCurrent");
       const intendedUseOptions = [...form.querySelectorAll('[name="intendedUse"]')];
       const printReferenceInput = document.getElementById("printReferenceInput");
+      const modelingFields = document.getElementById("modelingFields");
+      const referenceImageDropzone = document.getElementById("referenceImageDropzone");
+      const referenceImageStatus = document.getElementById("referenceImageStatus");
+      const referenceImageInput = document.getElementById("referenceImageInput");
+      const referenceImagePreview = document.getElementById("referenceImagePreview");
+      const referenceImageFileName = document.getElementById("referenceImageFileName");
+      const removeReferenceImage = document.getElementById("removeReferenceImage");
       const colorPicker = document.getElementById("colorPicker");
       const colorOptionsElement = document.getElementById("availableColorOptions");
       const filamentColorStatus = document.getElementById("filamentColorStatus");
@@ -224,7 +255,6 @@
       const colorPreviewSelect = document.getElementById("colorPreviewSelect");
       const colorPreviewSelectionHelp = document.getElementById("colorPreviewSelectionHelp");
       const selectedColorHex = document.getElementById("selectedColorHex");
-      const generalReferenceField = document.getElementById("generalReferenceField");
       const deliveryOptions = [...form.querySelectorAll('[name="deliveryPreference"]')];
       const lalamoveDetails = document.getElementById("lalamoveDetails");
       const jtDetails = document.getElementById("jtDetails");
@@ -245,14 +275,24 @@
       let leafletPromise = null;
       let lastLocationFix = null;
       let selectedModelFiles = [];
-      let uploadedModelFiles = [];
+      let uploadedInquiryFiles = [];
+      let referenceImageFile = null;
+      let referenceImageObjectUrl = null;
+      let referenceImageTargetSelected = false;
       let uploadBatchId = "";
       let cubeRotationX = 22;
       let cubeRotationY = 32;
       let cubeZoom = 1;
       let cubePointer = null;
       const maxModelFileBytes = 100 * 1024 * 1024;
+      const maxReferenceImageBytes = 10 * 1024 * 1024;
+      const maxInquiryFiles = 5;
       const modelFileExtensions = new Set(["stl", "obj", "step", "stp", "3mf", "zip"]);
+      const referenceImageExtensions = new Map([
+        ["image/png", "png"],
+        ["image/jpeg", "jpg"],
+        ["image/webp", "webp"],
+      ]);
 
       function setStatus(message, type = "") {
         status.textContent = message;
@@ -394,18 +434,18 @@
 
       function updateServiceFields() {
         const selectedService = form.querySelector('[name="service"]:checked')?.value || "";
+        const isModeling = selectedService === "3D Modelling (CAD only)" || selectedService === "3D Modelling & Print (Both)";
         const isPrinting = selectedService === "3D Print (3D print only)" || selectedService === "3D Modelling & Print (Both)";
-        const isPrintOnly = selectedService === "3D Print (3D print only)";
         printingFields.hidden = !isPrinting;
+        modelingFields.hidden = !isModeling;
+        modelingFields.querySelectorAll("input, textarea").forEach((input) => { input.disabled = !isModeling; });
+        referenceImageInput.disabled = !isModeling;
         modelFilesInput.disabled = !isPrinting;
         intendedUseInput.disabled = !isPrinting;
         intendedUseOptions.forEach((option) => { option.required = isPrinting; });
         printReferenceInput.required = false;
         colorPicker.disabled = !isPrinting;
         printReferenceInput.disabled = !isPrinting;
-        generalReferenceField.hidden = isPrinting;
-        const generalReference = generalReferenceField.querySelector("input");
-        generalReference.disabled = isPrinting;
       }
       intendedUseOptions.forEach((option) => option.addEventListener("change", () => {
         intendedUseCurrent.textContent = option.value;
@@ -413,10 +453,16 @@
       serviceOptions.forEach((option) => option.addEventListener("change", () => {
         updateServiceFields();
         const selectedService = form.querySelector('[name="service"]:checked')?.value || "";
+        const includesModeling = selectedService === "3D Modelling (CAD only)" || selectedService === "3D Modelling & Print (Both)";
+        if (!includesModeling) {
+          clearReferenceImage();
+        } else {
+          selectReferenceImageTarget();
+        }
         if (selectedService !== "3D Print (3D print only)" && selectedService !== "3D Modelling & Print (Both)") {
           modelFilesInput.value = "";
           selectedModelFiles = [];
-          uploadedModelFiles = [];
+          uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind === "reference-image");
           uploadBatchId = "";
           renderModelFileList();
         }
@@ -425,6 +471,7 @@
 
       function renderModelFileList() {
         modelFileList.replaceChildren();
+        const uploadedModelFiles = uploadedInquiryFiles.filter((file) => file.kind !== "reference-image");
         if (!selectedModelFiles.length && !uploadedModelFiles.length) {
           modelFileList.hidden = true;
           return;
@@ -439,20 +486,167 @@
         modelFileList.append(list);
       }
 
+      function renderReferenceImagePreview() {
+        const uploaded = uploadedInquiryFiles.some((file) => file.kind === "reference-image");
+        referenceImagePreview.hidden = !referenceImageObjectUrl;
+        if (referenceImageObjectUrl) referenceImagePreview.src = referenceImageObjectUrl;
+        else referenceImagePreview.removeAttribute("src");
+        referenceImageFileName.textContent = referenceImageFile
+          ? `${referenceImageFile.name}${uploaded ? " · Attached" : " · Ready to upload"}`
+          : "";
+        removeReferenceImage.hidden = !referenceImageFile;
+      }
+
+      async function setReferenceImage(file) {
+        const extension = file && referenceImageExtensions.get(file.type.toLowerCase());
+        if (!file || !extension) {
+          referenceImageStatus.textContent = "Use a PNG, JPG, or WebP image.";
+          return false;
+        }
+        if (file.size < 1 || file.size > maxReferenceImageBytes) {
+          referenceImageStatus.textContent = "Reference images must be no larger than 10 MB.";
+          return false;
+        }
+        if (selectedModelFiles.length + (referenceImageFile ? 0 : 1) > maxInquiryFiles) {
+          referenceImageStatus.textContent = "There is room for 5 uploaded files total, including the reference image.";
+          return false;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = resolve;
+            image.onerror = () => reject(new Error("The reference image could not be loaded."));
+            image.src = objectUrl;
+          });
+        } catch {
+          URL.revokeObjectURL(objectUrl);
+          referenceImageStatus.textContent = "The selected image could not be loaded.";
+          return false;
+        }
+
+        if (referenceImageObjectUrl) URL.revokeObjectURL(referenceImageObjectUrl);
+        const name = file.name && file.name.toLowerCase().endsWith(`.${extension}`)
+          ? file.name
+          : `reference-image.${extension}`;
+        referenceImageFile = new File([file], name, { type: "application/octet-stream" });
+        referenceImageObjectUrl = objectUrl;
+        referenceImageInput.value = "";
+        uploadedInquiryFiles = uploadedInquiryFiles.filter((uploaded) => uploaded.kind !== "reference-image");
+        referenceImageStatus.textContent = "Reference image added. It will be attached privately to your inquiry.";
+        renderReferenceImagePreview();
+        renderModelFileList();
+        return true;
+      }
+
+      function clearReferenceImage(resetTarget = true) {
+        if (referenceImageObjectUrl) URL.revokeObjectURL(referenceImageObjectUrl);
+        referenceImageObjectUrl = null;
+        referenceImageFile = null;
+        referenceImagePreview.removeAttribute("src");
+        referenceImageInput.value = "";
+        if (resetTarget) {
+          referenceImageTargetSelected = false;
+          referenceImageDropzone.classList.remove("paste-target-selected");
+        }
+        referenceImageDropzone.classList.remove("dragging");
+        uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind !== "reference-image");
+        referenceImageStatus.textContent = resetTarget
+          ? "Select a modelling service or click the image area to activate it for pasting."
+          : "Image removed. Paste or drop a replacement.";
+        renderReferenceImagePreview();
+        renderModelFileList();
+      }
+
+      function selectReferenceImageTarget() {
+        if (referenceImageInput.disabled) return;
+        referenceImageTargetSelected = true;
+        referenceImageDropzone.classList.add("paste-target-selected");
+        referenceImageStatus.textContent = "Pasted images will go to this reference image slot.";
+      }
+
+      referenceImageDropzone.addEventListener("click", selectReferenceImageTarget);
+      referenceImageInput.addEventListener("change", async () => {
+        const file = referenceImageInput.files[0];
+        if (!file) return;
+        try {
+          await setReferenceImage(file);
+        } catch {
+          referenceImageStatus.textContent = "The selected image could not be loaded.";
+        } finally {
+          referenceImageInput.value = "";
+        }
+      });
+      removeReferenceImage.addEventListener("click", () => clearReferenceImage(false));
+
+      let referenceImageDragDepth = 0;
+      ["dragenter", "dragover"].forEach((eventName) => referenceImageDropzone.addEventListener(eventName, (event) => {
+        if (referenceImageInput.disabled) return;
+        event.preventDefault();
+        if (eventName === "dragenter") referenceImageDragDepth++;
+        referenceImageDropzone.classList.add("dragging");
+      }));
+      referenceImageDropzone.addEventListener("dragleave", (event) => {
+        if (referenceImageInput.disabled) return;
+        event.preventDefault();
+        referenceImageDragDepth = Math.max(0, referenceImageDragDepth - 1);
+        if (!referenceImageDragDepth) referenceImageDropzone.classList.remove("dragging");
+      });
+      referenceImageDropzone.addEventListener("drop", async (event) => {
+        if (referenceImageInput.disabled) return;
+        event.preventDefault();
+        referenceImageDragDepth = 0;
+        referenceImageDropzone.classList.remove("dragging");
+        const file = event.dataTransfer?.files[0];
+        if (!file) return;
+        selectReferenceImageTarget();
+        try {
+          await setReferenceImage(file);
+        } catch {
+          referenceImageStatus.textContent = "The dropped image could not be loaded.";
+        }
+      });
+
+      document.addEventListener("paste", async (event) => {
+        const imageItem = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith("image/"));
+        if (!imageItem || referenceImageInput.disabled) return;
+        event.preventDefault();
+        if (!referenceImageTargetSelected) {
+          referenceImageStatus.textContent = "Select the numbered reference image step or click its drop area before pasting.";
+          return;
+        }
+        const file = imageItem.getAsFile();
+        if (!file) {
+          referenceImageStatus.textContent = "The pasted image could not be read. Try copying it again.";
+          return;
+        }
+        try {
+          await setReferenceImage(file);
+        } catch {
+          referenceImageStatus.textContent = "The pasted image could not be loaded.";
+        }
+      });
+      renderReferenceImagePreview();
+
       modelFilesInput.addEventListener("change", () => {
         const files = [...modelFilesInput.files];
         const invalid = files.find((file) => !modelFileExtensions.has(file.name.split(".").pop().toLowerCase()) || file.size > maxModelFileBytes);
-        if (files.length > 5) {
+        if (files.length + (referenceImageFile ? 1 : 0) > maxInquiryFiles) {
           modelFilesInput.value = "";
           selectedModelFiles = [];
-          setStatus("Choose no more than 5 model files.", "error");
+          uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind === "reference-image");
+          uploadBatchId = "";
+          setStatus("Choose no more than 5 uploaded files total, including the reference image.", "error");
         } else if (invalid) {
           modelFilesInput.value = "";
           selectedModelFiles = [];
+          uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind === "reference-image");
+          uploadBatchId = "";
           setStatus(invalid.size > maxModelFileBytes ? `${invalid.name} is larger than 100 MB.` : `${invalid.name} is not a supported 3D file type.`, "error");
         } else {
           selectedModelFiles = files;
-          uploadedModelFiles = [];
+          uploadedInquiryFiles = uploadedInquiryFiles.filter((file) => file.kind === "reference-image");
           uploadBatchId = "";
           setStatus("");
         }
@@ -605,8 +799,9 @@
         renderCubeView();
       });
 
-      async function uploadSelectedModelFiles(token) {
-        const filesToUpload = selectedModelFiles.filter((file) => !uploadedModelFiles.some((uploaded) => uploaded.file === file));
+      async function uploadSelectedInquiryFiles(token) {
+        const selectedFiles = [...selectedModelFiles, ...(referenceImageFile ? [referenceImageFile] : [])];
+        const filesToUpload = selectedFiles.filter((file) => !uploadedInquiryFiles.some((uploaded) => uploaded.file === file));
         if (!filesToUpload.length) return;
         const response = await fetch(uploadEndpoint, {
           method: "POST",
@@ -647,8 +842,15 @@
             } catch { /* Keep the customer-facing upload error. */ }
             throw new Error(`${file.name}: ${message}`);
           }
-          uploadedModelFiles.push({ file, path:upload.path, name:file.name, size:file.size });
+          uploadedInquiryFiles.push({
+            file,
+            path:upload.path,
+            name:file.name,
+            size:file.size,
+            kind:file === referenceImageFile ? "reference-image" : "model",
+          });
           renderModelFileList();
+          renderReferenceImagePreview();
           updateServiceFields();
         }
       }
@@ -748,7 +950,8 @@
           return;
         }
         const formData = new FormData(form);
-        if (formData.get("service") === "3D Print (3D print only)" && !selectedModelFiles.length && !uploadedModelFiles.length && !String(formData.get("referenceUrl") || "").trim()) {
+        const hasUploadedModelFile = uploadedInquiryFiles.some((file) => file.kind === "model");
+        if (formData.get("service") === "3D Print (3D print only)" && !selectedModelFiles.length && !hasUploadedModelFile && !String(formData.get("referenceUrl") || "").trim()) {
           setStatus("Upload at least one 3D file or provide a Google Drive link for 3D Print inquiries.", "error");
           return;
         }
@@ -764,20 +967,22 @@
         let submissionToken = turnstileToken;
         submit.disabled = true;
         try {
-          if (selectedModelFiles.length > uploadedModelFiles.length) {
+          const selectedInquiryFileCount = selectedModelFiles.length + (referenceImageFile ? 1 : 0);
+          if (selectedInquiryFileCount > uploadedInquiryFiles.length) {
             turnstileToken = "";
-            await uploadSelectedModelFiles(submissionToken);
+            await uploadSelectedInquiryFiles(submissionToken);
             setStatus("Files uploaded. Complete the spam-protection check to send your inquiry.");
             submissionToken = await requestFreshTurnstileToken();
           }
           const payload = Object.fromEntries(formData.entries());
-          payload.referenceUrl = formData.get("service") !== "3D Modelling (CAD only)"
-            ? String(formData.get("referenceUrl") || "")
-            : String(formData.get("generalReferenceUrl") || "");
+          const selectedService = String(formData.get("service") || "");
+          const includesModeling = selectedService === "3D Modelling (CAD only)" || selectedService === "3D Modelling & Print (Both)";
+          payload.referenceUrl = String(formData.get("referenceUrl") || "");
           payload.intendedUse = String(formData.get("intendedUse") || "");
           payload.colors = formData.getAll("colors").map(String);
-          payload.uploadedFiles = uploadedModelFiles.map(({ path, name, size }) => ({ path, name, size }));
+          payload.uploadedFiles = uploadedInquiryFiles.map(({ path, name, size }) => ({ path, name, size }));
           payload.details = [
+          includesModeling && formData.get("modelDescription") ? `Model description / intended use: ${formData.get("modelDescription")}` : "",
           `Delivery / pickup preference: ${formData.get("deliveryPreference")}`,
           formData.get("deliveryPreference") === "LALAMOVE" ? "Lalamove form: https://delivery.lalamove.com/forms/PH09486e6ca5884bc3ac73cd44f2866340" : "",
           formData.get("deliveryPreference") === "J&T" && selectedJtLocation ? `J&T delivery location: ${selectedJtLocation.label}${selectedJtLocation.mapUrl ? ` (${selectedJtLocation.mapUrl})` : ""}` : "",
@@ -816,7 +1021,8 @@
           }
           form.reset();
           selectedModelFiles = [];
-          uploadedModelFiles = [];
+          uploadedInquiryFiles = [];
+          clearReferenceImage();
           uploadBatchId = "";
           renderModelFileList();
           updateServiceFields();

@@ -72,6 +72,7 @@
       transition: border-color .2s, background .2s;
     }
     .dropzone:hover, .dropzone.dragging { border-color: var(--orange); background: #1a232e; }
+    .dropzone:focus-within { outline: 2px solid rgba(255, 114, 0, .3); outline-offset: 2px; }
     .dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .dropzone strong { display: block; margin-bottom: 3px; }
     .dropzone span { color: var(--muted); font-size: 12px; }
@@ -164,7 +165,7 @@
 
       <section class="workspace">
         <div class="panel controls">
-        <div class="step"><button class="number" type="button" data-input="feedbackInput" aria-label="Select customer screenshot">1</button><span>Add the customer screenshot</span></div>
+        <div class="step"><button class="number" type="button" data-input="feedbackInput" aria-label="Select customer screenshot paste target" aria-pressed="false">1</button><span>Add the customer screenshot</span></div>
         <div class="field">
           <label for="feedbackInput">Feedback screenshot</label>
           <div class="dropzone" data-input="feedbackInput">
@@ -173,7 +174,7 @@
           </div>
         </div>
 
-        <div class="step"><button class="number" type="button" data-input="productInput" aria-label="Select product image">2</button><span>Add the product image</span></div>
+        <div class="step"><button class="number" type="button" data-input="productInput" aria-label="Select product image paste target" aria-pressed="false">2</button><span>Add the product image</span></div>
         <div class="field">
           <label for="productInput">Product photo</label>
           <div class="dropzone" data-input="productInput">
@@ -191,7 +192,7 @@
           <button id="generateButton" disabled>Confirm &amp; generate</button>
           <button class="secondary" id="clearButton" type="button">Clear</button>
         </div>
-        <p class="status" id="status" aria-live="polite">Choose both images to enable generation.</p>
+        <p class="status" id="status" aria-live="polite">Choose both images to enable generation. Select an image step before pasting.</p>
         </div>
 
         <div class="panel preview-panel">
@@ -222,7 +223,7 @@
     const status = document.getElementById("status");
     const files = { feedback: null, product: null };
     const images = { feedback: null, product: null, template: null };
-    let pasteTarget = "feedback";
+    let pasteTarget = null;
 
     function setStatus(message, kind) {
       status.textContent = message;
@@ -240,8 +241,8 @@
       copyButton.disabled = true;
       downloadButton.disabled = true;
       ctx.clearRect(0, 0, SIZE, SIZE);
-      selectPasteTarget("feedback");
-      setStatus("Choose both images to enable generation.");
+      selectPasteTarget(null);
+      setStatus("Choose both images to enable generation. Select an image step before pasting.");
     }
 
     function loadImage(source) {
@@ -309,8 +310,11 @@
     function selectPasteTarget(target) {
       pasteTarget = target;
       document.querySelectorAll(".number[data-input]").forEach((stepButton) => {
-        stepButton.classList.toggle("selected", stepButton.dataset.input === target + "Input");
+        const selected = Boolean(target) && stepButton.dataset.input === target + "Input";
+        stepButton.classList.toggle("selected", selected);
+        stepButton.setAttribute("aria-pressed", String(selected));
       });
+      if (target) setStatus(`Pasted images will go to the ${target === "product" ? "product photo" : "customer screenshot"}.`);
     }
 
     document.querySelectorAll(".number[data-input]").forEach((stepButton) => {
@@ -321,10 +325,19 @@
       });
     });
     document.addEventListener("paste", (event) => {
-      const imageItem = [...event.clipboardData.items].find((item) => item.type.startsWith("image/"));
+      const imageItem = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith("image/"));
       if (!imageItem) return;
       event.preventDefault();
-      readFile(imageItem.getAsFile(), pasteTarget).catch(() => setStatus("The pasted image could not be loaded.", "error"));
+      if (!pasteTarget) {
+        setStatus("Select a numbered image step or click its drop area before pasting.", "error");
+        return;
+      }
+      const file = imageItem.getAsFile();
+      if (!file) {
+        setStatus("The pasted image could not be read. Try copying it again.", "error");
+        return;
+      }
+      readFile(file, pasteTarget).catch(() => setStatus("The pasted image could not be loaded.", "error"));
     });
 
     document.querySelectorAll(".dropzone").forEach((zone) => {

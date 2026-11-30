@@ -4,6 +4,21 @@ const allowedOrigins = new Set([
   "https://pinoyproto3d.stream",
   "https://www.pinoyproto3d.stream",
 ]);
+function isAllowedOrigin(origin: string | null): origin is string {
+  if (!origin) return false;
+  if (allowedOrigins.has(origin)) return true;
+
+  try {
+    const url = new URL(origin);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+      url.origin === origin
+    );
+  } catch {
+    return false;
+  }
+}
 const services = new Set([
   "3D Modelling (CAD only)",
   "3D Print (3D print only)",
@@ -11,7 +26,8 @@ const services = new Set([
 ]);
 const maxBodyLength = 12_000;
 const maxModelFileBytes = 100 * 1024 * 1024;
-const modelFilePathPattern = /^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.(stl|obj|step|stp|3mf|zip)$/i;
+const maxReferenceImageBytes = 10 * 1024 * 1024;
+const inquiryFilePathPattern = /^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.(stl|obj|step|stp|3mf|zip|png|jpg|jpeg|webp)$/i;
 const intendedUses = new Set([
   "Functional part or component",
   "Replacement part",
@@ -22,11 +38,12 @@ const intendedUses = new Set([
   "Other",
 ]);
 const supportedModelExtensions = new Set(["stl", "obj", "step", "stp", "3mf", "zip"]);
+const supportedReferenceImageExtensions = new Set(["png", "jpg", "jpeg", "webp"]);
 
 class RequestBodyTooLargeError extends Error {}
 
 const responseHeaders = (origin: string | null) => ({
-  ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+  ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, apikey",
   "Content-Type": "application/json; charset=utf-8",
@@ -116,7 +133,7 @@ async function readRequestBody(request: Request) {
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
-  const allowedOrigin = Boolean(origin && allowedOrigins.has(origin));
+  const allowedOrigin = isAllowedOrigin(origin);
 
   if (request.method === "OPTIONS") {
     return allowedOrigin
@@ -204,23 +221,46 @@ Deno.serve(async (request: Request) => {
   }
 
   const isPrintService = service === "3D Print (3D print only)" || service === "3D Modelling & Print (Both)";
+  const isModelService = service === "3D Modelling (CAD only)" || service === "3D Modelling & Print (Both)";
   if (colors.length > 0 && !isPrintService) {
     return reply(origin, 400, { error: "Preferred filament colors are only available for 3D print inquiries." });
   }
   if (isPrintService && (!intendedUse || !intendedUses.has(intendedUse))) {
     return reply(origin, 400, { error: "Choose an intended use for the 3D print." });
   }
-  const checkedUploads: Array<{ path: string; name: string; size: number; batchId: string; objectName: string }> = [];
+  const checkedUploads: Array<{ path: string; name: string; size: number; batchId: string; objectName: string; kind: "model" | "reference-image" }> = [];
+  let referenceImageCount = 0;
   for (const item of uploadedFiles) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return reply(origin, 400, { error: "One of the uploaded files is invalid." });
     const path = readText((item as { path?: unknown }).path, 120);
     const name = readText((item as { name?: unknown }).name, 180);
     const size = (item as { size?: unknown }).size;
-    const match = path ? modelFilePathPattern.exec(path) : null;
-    if (!path || !match || !name || !supportedModelExtensions.has(name.split(".").pop()?.toLowerCase() || "") || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > maxModelFileBytes) {
-      return reply(origin, 400, { error: "One of the uploaded files is invalid or exceeds 100 MB." });
+    const extension = name?.split(".").pop()?.toLowerCase() || "";
+    const isReferenceImage = supportedReferenceImageExtensions.has(extension);
+    const match = path ? inquiryFilePathPattern.exec(path) : null;
+    const maxSize = isReferenceImage ? maxReferenceImageBytes : maxModelFileBytes;
+    if (!path || !match || match[3].toLowerCase() !== extension || !name || (!supportedModelExtensions.has(extension) && !isReferenceImage)) {
+      return reply(origin, 400, { error: "One of the uploaded files has an unsupported type." });
     }
-    checkedUploads.push({ path, name, size, batchId: match[1], objectName: match[2] + "." + match[3] });
+    if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > maxSize) {
+      return reply(origin, 400, { error: isReferenceImage ? "A reference image exceeds 10 MB." : "A 3D file exceeds 100 MB." });
+    }
+    if (isReferenceImage) {
+      referenceImageCount += 1;
+      if (!isModelService || referenceImageCount > 1) {
+        return reply(origin, 400, { error: "Add at most one reference image to a modelling inquiry." });
+      }
+    } else if (!isPrintService) {
+      return reply(origin, 400, { error: "3D model files can only be attached to a 3D print inquiry." });
+    }
+    checkedUploads.push({
+      path,
+      name,
+      size,
+      batchId: match[1],
+      objectName: match[2] + "." + match[3],
+      kind: isReferenceImage ? "reference-image" : "model",
+    });
   }
   if (new Set(checkedUploads.map((file) => file.path)).size !== checkedUploads.length) {
     return reply(origin, 400, { error: "The same file was attached more than once." });
@@ -335,8 +375,9 @@ Deno.serve(async (request: Request) => {
       if (!object || Number(object.metadata?.size) !== file.size) {
         return reply(origin, 400, { error: "An uploaded file is missing or incomplete. Upload it again before sending." });
       }
-      if (Number(object.metadata?.size) > maxModelFileBytes) {
-        return reply(origin, 400, { error: "An uploaded file exceeds 100 MB." });
+      const maxSize = file.kind === "reference-image" ? maxReferenceImageBytes : maxModelFileBytes;
+      if (Number(object.metadata?.size) > maxSize) {
+        return reply(origin, 400, { error: file.kind === "reference-image" ? "The reference image exceeds 10 MB." : "A 3D file exceeds 100 MB." });
       }
       uploadedFileRows.push({ path: file.path, name: file.name, size: file.size });
     }

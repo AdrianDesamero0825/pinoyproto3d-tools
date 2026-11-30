@@ -4,13 +4,30 @@ const allowedOrigins = new Set([
   "https://pinoyproto3d.stream",
   "https://www.pinoyproto3d.stream",
 ]);
+function isAllowedOrigin(origin: string | null): origin is string {
+  if (!origin) return false;
+  if (allowedOrigins.has(origin)) return true;
+
+  try {
+    const url = new URL(origin);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+      url.origin === origin
+    );
+  } catch {
+    return false;
+  }
+}
 const bucket = "customer-inquiry-files";
 const maxBodyLength = 12_000;
 const maxFileBytes = 100 * 1024 * 1024;
-const supportedExtensions = new Set(["stl", "obj", "step", "stp", "3mf", "zip"]);
+const maxReferenceImageBytes = 10 * 1024 * 1024;
+const referenceImageExtensions = new Set(["png", "jpg", "jpeg", "webp"]);
+const supportedExtensions = new Set(["stl", "obj", "step", "stp", "3mf", "zip", ...referenceImageExtensions]);
 
 const responseHeaders = (origin: string | null) => ({
-  ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+  ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, apikey",
   "Content-Type": "application/json; charset=utf-8",
@@ -56,12 +73,12 @@ async function verifyTurnstile(token: string, secret: string, origin: string) {
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
-    return origin && allowedOrigins.has(origin)
+    return isAllowedOrigin(origin)
       ? new Response(null, { status: 204, headers: responseHeaders(origin) })
       : reply(origin, 403, { error: "This website is not allowed to upload inquiry files." });
   }
   if (request.method !== "POST") return reply(origin, 405, { error: "Use POST to prepare file uploads." });
-  if (!origin || !allowedOrigins.has(origin)) return reply(origin, 403, { error: "This website is not allowed to upload inquiry files." });
+  if (!isAllowedOrigin(origin)) return reply(origin, 403, { error: "This website is not allowed to upload inquiry files." });
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     return reply(origin, 415, { error: "Send upload details as JSON." });
   }
@@ -92,14 +109,19 @@ Deno.serve(async (request: Request) => {
   }
 
   const checkedFiles: Array<{ name: string; size: number; extension: string }> = [];
+  let referenceImageCount = 0;
   for (const item of files) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return reply(origin, 400, { error: "A selected file is invalid." });
     const name = readText((item as { name?: unknown }).name, 180);
     const size = (item as { size?: unknown }).size;
     const extension = name?.split(".").pop()?.toLowerCase() || "";
-    if (!name || !supportedExtensions.has(extension) || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > maxFileBytes) {
-      return reply(origin, 400, { error: "Use STL, OBJ, STEP, 3MF, or ZIP files no larger than 100 MB each." });
+    const isReferenceImage = referenceImageExtensions.has(extension);
+    if (isReferenceImage) referenceImageCount += 1;
+    const maxSize = isReferenceImage ? maxReferenceImageBytes : maxFileBytes;
+    if (!name || !supportedExtensions.has(extension) || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > maxSize) {
+      return reply(origin, 400, { error: "Use STL, OBJ, STEP, 3MF, or ZIP files up to 100 MB, and at most one PNG, JPG, or WebP reference image up to 10 MB." });
     }
+    if (referenceImageCount > 1) return reply(origin, 400, { error: "Attach no more than one reference image." });
     checkedFiles.push({ name, size, extension });
   }
 
@@ -121,10 +143,10 @@ Deno.serve(async (request: Request) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(forwardedIp));
   const ipHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const supabase = createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: allowed, error: rateError } = await supabase.rpc("consume_customer_inquiry_rate_limit", { p_ip_hash: ipHash });
+  const { data: allowed, error: rateError } = await supabase.rpc("consume_customer_inquiry_upload_rate_limit", { p_ip_hash: ipHash });
   if (rateError || !allowed) {
     if (rateError) console.error("Inquiry file upload rate check failed:", rateError.message);
-    return reply(origin, rateError ? 503 : 429, { error: rateError ? "Inquiry uploads are temporarily unavailable." : "Too many inquiry requests. Please try again in an hour." });
+    return reply(origin, rateError ? 503 : 429, { error: rateError ? "Inquiry uploads are temporarily unavailable." : "Too many upload batches from this connection. Please try again in an hour." });
   }
 
   const batchId = crypto.randomUUID();
