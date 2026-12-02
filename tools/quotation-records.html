@@ -49,6 +49,7 @@
     .record summary::-webkit-details-marker { display:none; }
     .record summary:hover { background:rgba(255,114,0,.08); }
     .record-number { color:#ffb37a; font-weight:900; }
+    .record-status { color:var(--muted); font-size:11px; }
     .record-date { color:var(--muted); font-size:12px; }
     .record-total { text-align:right; font-weight:800; }
     .record-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; padding:0 16px 18px; border-top:1px solid var(--line); }
@@ -178,13 +179,14 @@
     let recordsLoadError = "";
     let session = null;
     let isAdmin = false;
+    let canCreateQuotation = false;
     let permissionRequest = 0;
     const RECORDS_PAGE_SIZE = 20;
     let recordsPage = 1;
     let hasNextPage = false;
     let recordsRequestId = 0;
     let searchTimer = null;
-    const RECORD_LIST_COLUMNS = "id,quotation_number,project_name,customer_name,quotation_date,contact,address,bill_to,ship_to,business_name,business_contact,business_email,items,tracker_id,updated_at";
+    const RECORD_LIST_COLUMNS = "id,quotation_number,project_name,customer_name,quotation_date,contact,address,bill_to,ship_to,business_name,business_contact,business_email,items,tracker_id,project_id,revision_number,supersedes_id,status,total_amount,updated_at";
     const RECORD_PDF_COLUMNS = "id,quotation_number,quotation_date,customer_name,contact,address,project_name,bill_to,ship_to,business_name,business_contact,business_email,items,terms,images,payments";
 
     function escapeHtml(value) {
@@ -214,6 +216,7 @@
       const loggedIn = Boolean(session);
       logoutButton.hidden = !loggedIn;
       isAdmin = false;
+      canCreateQuotation = false;
       clearAllButton.hidden = true;
       if (!loggedIn) {
         adminSessionLabel.textContent = "Sign in from the homepage to enable admin features across the website.";
@@ -230,9 +233,12 @@
           adminSessionLabel.textContent = `Could not verify admin permissions: ${error.message}. Admin changes are locked.`;
         } else {
           isAdmin = Boolean(membership?.active && ["owner", "admin"].includes(membership.role));
+          canCreateQuotation = Boolean(membership?.active && ["owner", "admin", "operator"].includes(membership.role));
           adminSessionLabel.textContent = isAdmin
             ? `Signed in as ${session.user.email}. Admin changes enabled.`
-            : `Signed in as ${session.user.email}. View-only access; admin changes are locked.`;
+            : canCreateQuotation
+              ? `Signed in as ${session.user.email}. Quotation creation enabled; admin-only changes are locked.`
+              : `Signed in as ${session.user.email}. View-only access; admin changes are locked.`;
         }
       }
       clearAllButton.hidden = !isAdmin;
@@ -241,6 +247,14 @@
     }
     function adminButton(label, className, attributes) {
       return `<button class="admin-button ${className || ""}" type="button" ${attributes}>${label}</button>`;
+    }
+    function quotationStatusLabel(status) {
+      return ({
+        saved:"Saved",
+        pending_acceptance:"Pending customer acceptance",
+        accepted:"Accepted",
+        superseded:"Superseded"
+      })[status] || "Saved";
     }
     function editForm(record) {
       if (!isAdmin) return "";
@@ -389,7 +403,13 @@
       recordsElement.innerHTML = filtered.map((record) => {
         const items = (record.items || []).map((item) => `<tr><td>${escapeHtml(item.item)}</td><td>${escapeHtml(item.description)}</td><td>${escapeHtml(item.material)}</td><td>${escapeHtml(item.qty)}</td><td>${money(item.price)}</td></tr>`).join("");
         const trackerInfo = record.tracker ? `<h2>Customer tracker</h2><p><strong>${escapeHtml(record.tracker.stage)}</strong> · ${stageProgress(record.tracker.stage)}% progress</p><p><a href="customer-tracker.html">Open Customer Tracker →</a></p>` : `<h2>Customer tracker</h2><p>No matching tracker linked.</p><p><a href="customer-tracker.html">Open Customer Tracker →</a></p>`;
-        return `<details class="record"><summary><span class="record-number">${escapeHtml(record.quotation_number)}</span><strong>${escapeHtml(record.project_name)}</strong><span class="record-date">${escapeHtml(record.quotation_date || "No date")}</span><span class="record-total">${money(recordTotal(record))}</span></summary><div class="record-body"><div class="record-actions"><button class="pdf-button" type="button" data-pdf-id="${escapeHtml(record.id)}">Generate PDF</button></div>${editForm(record)}<div><h2>Customer</h2><p><strong>${escapeHtml(record.customer_name || "No customer name")}</strong></p><p>${escapeHtml(record.contact)}</p><p>${escapeHtml(record.address)}</p><h2>Project</h2><p>Bill to: ${escapeHtml(record.bill_to)}</p><p>Ship to: ${escapeHtml(record.ship_to)}</p></div><div><h2>Business information</h2><p>${escapeHtml(record.business_name)}</p><p>${escapeHtml(record.business_contact)}</p><p>${escapeHtml(record.business_email)}</p>${trackerInfo}<h2>Last updated</h2><p>${escapeHtml(record.updated_at ? new Date(record.updated_at).toLocaleString() : "Not available")}</p></div><table class="items"><thead><tr><th>Item</th><th>Description</th><th>Material</th><th>Qty</th><th>Unit price</th></tr></thead><tbody>${items || "<tr><td colspan=\"5\">No items recorded.</td></tr>"}</tbody></table></div></details>`;
+        const reviseButton = canCreateQuotation && record.tracker_id && record.project_id && record.status !== "superseded"
+          ? adminButton("Create revised quotation", "secondary", `data-revise-id="${escapeHtml(record.id)}"`)
+          : "";
+        const acceptButton = isAdmin && record.status === "pending_acceptance"
+          ? adminButton("Accept revised quotation", "", `data-accept-revision-id="${escapeHtml(record.id)}"`)
+          : "";
+        return `<details class="record"><summary><span class="record-number">${escapeHtml(record.quotation_number)}<small class="record-status"> · ${escapeHtml(quotationStatusLabel(record.status))}</small></span><strong>${escapeHtml(record.project_name)}</strong><span class="record-date">${escapeHtml(record.quotation_date || "No date")}</span><span class="record-total">${money(recordTotal(record))}</span></summary><div class="record-body"><div class="record-actions"><button class="pdf-button" type="button" data-pdf-id="${escapeHtml(record.id)}">Generate PDF</button>${reviseButton}${acceptButton}</div><p class="record-status">Revision ${escapeHtml(record.revision_number || 1)} · ${escapeHtml(quotationStatusLabel(record.status))}</p>${editForm(record)}<div><h2>Customer</h2><p><strong>${escapeHtml(record.customer_name || "No customer name")}</strong></p><p>${escapeHtml(record.contact)}</p><p>${escapeHtml(record.address)}</p><h2>Project</h2><p>Bill to: ${escapeHtml(record.bill_to)}</p><p>Ship to: ${escapeHtml(record.ship_to)}</p></div><div><h2>Business information</h2><p>${escapeHtml(record.business_name)}</p><p>${escapeHtml(record.business_contact)}</p><p>${escapeHtml(record.business_email)}</p>${trackerInfo}<h2>Last updated</h2><p>${escapeHtml(record.updated_at ? new Date(record.updated_at).toLocaleString() : "Not available")}</p></div><table class="items"><thead><tr><th>Item</th><th>Description</th><th>Material</th><th>Qty</th><th>Unit price</th></tr></thead><tbody>${items || "<tr><td colspan=\"5\">No items recorded.</td></tr>"}</tbody></table></div></details>`;
       }).join("");
     }
     function renderTransactions() {
@@ -415,7 +435,7 @@
       }
       transactionsElement.innerHTML = filtered.map((transaction) => {
         const quotation = transaction.quotation;
-        const total = quotation ? recordTotal(quotation) : Number(transaction.quoted_amount || 0);
+        const total = Number(transaction.quoted_amount || (quotation ? recordTotal(quotation) : 0));
         const paid = Number(transaction.paid_amount || 0);
         const quotationDetails = quotation
           ? `<p>Quotation <strong>${escapeHtml(quotation.quotation_number)}</strong> · ${escapeHtml(quotation.quotation_date || "No date")} · ${money(total)}</p><div class="transaction-actions"><button class="pdf-button" type="button" data-pdf-id="${escapeHtml(quotation.id)}">Generate PDF</button></div>`
@@ -465,6 +485,21 @@
       const { error } = await supabaseClient.from("quotations").delete().eq("id", recordId);
       if (error) throw new Error(error.message);
       await loadRecords();
+    }
+    async function acceptRevision(recordId) {
+      if (!isAdmin) throw new Error("Only active business admins can accept quotation revisions.");
+      const record = records.find((item) => item.id === recordId);
+      if (!record || record.status !== "pending_acceptance") throw new Error("This quotation is no longer pending acceptance.");
+      if (!window.confirm(`Accept revised quotation ${record.quotation_number} for ${money(recordTotal(record))}?\n\nThis updates the agreed tracker amount. Existing payment history is preserved; acceptance is blocked if the revised total is below the amount already paid.`)) return false;
+      const { data, error } = await supabaseClient.rpc("accept_quotation_revision", { p_quotation_id:recordId });
+      if (error) throw new Error(error.message);
+      if (!data || data.status !== "accepted" || String(data.quotation_id) !== String(recordId)) {
+        throw new Error("The acceptance service did not confirm the revised quotation.");
+      }
+      await loadRecords();
+      statusElement.textContent = `Quotation ${data.quotation_number} accepted. Tracker total: ${money(data.quoted_amount)} · Paid to date: ${money(data.paid_amount)} · Balance: ${money(Math.max(Number(data.quoted_amount) - Number(data.paid_amount), 0))}.`;
+      statusElement.className = "status";
+      return true;
     }
     async function deleteTransaction(transactionId) {
       if (!isAdmin) throw new Error("Only active business admins can delete transactions.");
@@ -527,7 +562,7 @@
       let trackers = [];
       if (trackerIds.length) {
         const { data, error } = await supabaseClient.from("customer_trackers")
-          .select("id, customer_name, project_name, stage")
+          .select("id, customer_name, project_name, stage, quoted_amount, paid_amount")
           .in("id", trackerIds);
         if (requestId !== recordsRequestId) return;
         if (error) {
@@ -552,8 +587,9 @@
         .filter((tracker) => tracker.stage === "Completed")
         .map((tracker) => ({
           ...tracker,
-          quotation: records.find((record) => record.tracker_id === tracker.id)
-            || records.find((record) => normalizeMatch(record.customer_name) === normalizeMatch(tracker.customer_name)
+          quotation: records.find((record) => record.tracker_id === tracker.id && record.status === "accepted")
+            || records.find((record) => record.tracker_id === tracker.id && record.status !== "pending_acceptance")
+            || records.find((record) => !record.tracker_id && normalizeMatch(record.customer_name) === normalizeMatch(tracker.customer_name)
               && normalizeMatch(record.project_name) === normalizeMatch(tracker.project_name))
             || null
         }));
@@ -601,6 +637,24 @@
       try { await updateRecord(event.target); } catch (error) { statusElement.textContent = `Could not update quotation: ${error.message}`; statusElement.className = "status error"; }
     });
     recordsElement.addEventListener("click", async (event) => {
+      const reviseButton = event.target.closest("[data-revise-id]");
+      if (reviseButton) {
+        window.location.href = `quotation-maker.html?revise=${encodeURIComponent(reviseButton.dataset.reviseId)}`;
+        return;
+      }
+      const acceptButton = event.target.closest("[data-accept-revision-id]");
+      if (acceptButton) {
+        acceptButton.disabled = true;
+        try {
+          const accepted = await acceptRevision(acceptButton.dataset.acceptRevisionId);
+          if (!accepted) acceptButton.disabled = false;
+        } catch (error) {
+          statusElement.textContent = `Could not accept quotation revision: ${error.message}`;
+          statusElement.className = "status error";
+          acceptButton.disabled = false;
+        }
+        return;
+      }
       const pdfButton = event.target.closest("[data-pdf-id]");
       if (pdfButton) {
         const record = records.find((item) => item.id === pdfButton.dataset.pdfId);

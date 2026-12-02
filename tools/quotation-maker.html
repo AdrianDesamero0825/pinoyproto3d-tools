@@ -88,6 +88,13 @@
     .export-status { min-height:20px; margin:10px 3px 0; color:var(--muted); font-size:12px; }
     .export-status.error { color:#ff9a9a; }
     .export-status.success { color:#8ee0a4; }
+    .quote-choice-dialog { width:min(480px,calc(100% - 32px)); padding:22px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:var(--panel); }
+    .quote-choice-dialog::backdrop { background:rgba(0,0,0,.68); }
+    .quote-choice-dialog h2 { margin:0 0 8px; font-size:18px; }
+    .quote-choice-dialog p { margin:0 0 18px; color:var(--muted); }
+    .quote-choice-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .quote-choice-actions button { padding:10px 12px; border:0; border-radius:8px; color:#fff; background:var(--orange); font:inherit; font-weight:800; cursor:pointer; }
+    .quote-choice-actions button.secondary { background:#2a3848; }
     .paper { container-type:inline-size; display:flex; width:100%; max-width:none; flex-direction:column; aspect-ratio:210/297; overflow:hidden; color:#111; background:var(--paper); box-shadow:0 18px 50px #0008; }
     .paper-header { position:relative; padding:2.27cqw 3.53cqw 2.02cqw; color:#fff; background:linear-gradient(90deg,rgba(8,16,23,.94),rgba(8,16,23,.68)),url("../assets/images/quotation-cover.png") center/cover; border-bottom:.25cqw solid var(--gold); }
     .paper-header > * { position:relative; z-index:1; }
@@ -177,6 +184,7 @@
     <main>
       <section class="controls">
         <h1>Quotation Maker</h1>
+        <p class="export-status" id="revisionNotice" hidden></p>
         <div class="panel">
           <div class="section"><h2>Quotation details</h2><div class="fields">
             <label>Quotation no.<input data-field="quoteNo"></label><label>Date<input data-field="date" type="date"></label>
@@ -213,6 +221,17 @@
       </section>
     </main>
   </div>
+  <dialog class="quote-choice-dialog" id="existingQuotationDialog" aria-labelledby="existingQuotationTitle">
+    <form method="dialog">
+      <h2 id="existingQuotationTitle">Quotation already exists</h2>
+      <p id="existingQuotationMessage"></p>
+      <div class="quote-choice-actions">
+        <button value="revision">Create a revised quotation</button>
+        <button class="secondary" value="separate">Save as a separate quotation</button>
+        <button class="secondary" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
   <datalist id="projectNameSuggestions"></datalist>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -497,6 +516,12 @@
     let trackerSuggestions = [];
     let fullModelChecked = false;
     let fullModelAvailable = false;
+    let revisionSaved = false;
+    const revisionQuoteId = new URLSearchParams(window.location.search).get("revise");
+    let revisionSource = null;
+    const revisionNotice = document.getElementById("revisionNotice");
+    const existingQuotationDialog = document.getElementById("existingQuotationDialog");
+    const existingQuotationMessage = document.getElementById("existingQuotationMessage");
     const customerNameSuggestions = document.getElementById("customerNameSuggestions");
     const projectNameSuggestions = document.getElementById("projectNameSuggestions");
     let activeCustomerSuggestion = -1;
@@ -702,6 +727,22 @@
     }
 
     async function createQuotationWorkflow(record, quotedAmount, supersedesId) {
+      if (supersedesId) {
+        // A null ID cannot match a quotation; the RPC response safely verifies deployment before writing.
+        const { error: acceptanceRpcError } = await supabaseClient.rpc("accept_quotation_revision", {
+          p_quotation_id:null
+        });
+        const expectedProbeErrors = [
+          "the quotation revision no longer exists",
+          "only active business admins can accept quotation revisions"
+        ];
+        if (acceptanceRpcError?.code === "PGRST202") {
+          throw new Error("Quotation revisions are not enabled in the connected database. Ask an administrator to apply the quotation revision migration; no quote was saved.");
+        }
+        if (!acceptanceRpcError || !expectedProbeErrors.some((message) => acceptanceRpcError.message.toLowerCase().includes(message))) {
+          throw new Error(`Could not verify quotation revision support: ${acceptanceRpcError?.message || "the capability check returned unexpectedly"}; no quote was saved.`);
+        }
+      }
       const { data, error } = await supabaseClient.rpc("create_quotation_workflow", {
         p_record:record,
         p_quoted_amount:quotedAmount,
@@ -709,6 +750,83 @@
       });
       if (error) throw new Error(`Could not save quotation workflow: ${error.message}`);
       return data;
+    }
+
+    function chooseExistingQuotationAction(customerName, projectName) {
+      existingQuotationMessage.textContent = `A saved quotation already matches ${customerName} · ${projectName}. A revision stays pending until an admin accepts it; a separate quotation does not replace an existing tracker total.`;
+      return new Promise((resolve) => {
+        existingQuotationDialog.addEventListener("close", () => resolve(existingQuotationDialog.returnValue || "cancel"), { once:true });
+        existingQuotationDialog.showModal();
+      });
+    }
+
+    async function loadRevisionSource() {
+      if (!revisionQuoteId) return;
+      addRecordButton.disabled = true;
+      const { data: record, error } = await supabaseClient
+        .from("quotations")
+        .select("*")
+        .eq("id", revisionQuoteId)
+        .single();
+      if (error) throw new Error(`Could not load the quotation to revise: ${error.message}`);
+      if (!record.tracker_id || !record.project_id || record.status === "superseded") {
+        throw new Error("This quotation is not a current linked revision. Open the latest quotation from Saved Quotations.");
+      }
+      revisionSource = record;
+      fields.quoteNo.value = await getNextQuotationNumber();
+      fields.date.value = getLocalDate();
+      fields.customerName.value = record.customer_name || "";
+      fields.contact.value = record.contact || "";
+      fields.address.value = record.address || "";
+      fields.billTo.value = record.bill_to || "";
+      fields.shipTo.value = record.ship_to || "";
+      fields.projectName.value = record.project_name || "";
+      fields.businessName.value = record.business_name || "";
+      fields.businessContact.value = record.business_contact || "";
+      fields.businessEmail.value = record.business_email || "";
+
+      itemInputs.innerHTML = "";
+      const items = Array.isArray(record.items) && record.items.length ? record.items : [{}];
+      items.forEach((item) => {
+        addItemRow();
+        const row = itemInputs.lastElementChild;
+        row.querySelector('[data-key="item"]').value = item.item || "";
+        row.querySelector('[data-key="description"]').value = item.description || "";
+        row.querySelector('[data-key="material"]').value = item.material || "";
+        row.querySelector('[data-key="qty"]').value = item.qty ?? "";
+        row.querySelector('[data-key="price"]').value = item.price ?? "";
+      });
+
+      if (Array.isArray(record.terms)) {
+        termsInputs.innerHTML = "";
+        record.terms.forEach((term) => addTermSection(term.header || "", term.details || ""));
+      }
+      if (Array.isArray(record.payments)) {
+        [...paymentInputs.querySelectorAll("input[type='file']")].forEach((input) => {
+          const target = imageUploadTargets.get(input.id);
+          target?.option.remove();
+          imageUploadTargets.delete(input.id);
+          imageUploadUrls.delete(input);
+        });
+        if (selectedImageInput && !selectedImageInput.isConnected) selectImageTarget(null);
+        paymentInputs.innerHTML = "";
+        record.payments.forEach((payment) => addPaymentEntry(payment.name || "Payment", payment.source || ""));
+      }
+      const images = Array.isArray(record.images) ? record.images : [];
+      while (slotInputs.querySelectorAll(".image-upload-card").length < Math.max(images.length, 1)) addImageSlot();
+      images.forEach((source, index) => {
+        const card = slotInputs.querySelectorAll(".image-upload-card")[index];
+        const preview = card.querySelector("[data-image-preview]");
+        preview.src = source;
+        preview.hidden = false;
+        card.querySelector(".image-dropzone").classList.add("has-image");
+        card.querySelector(".image-file-name").textContent = "Saved quotation image";
+        card.querySelector(".image-remove-button").hidden = false;
+      });
+      revisionNotice.textContent = `Revising ${record.quotation_number}. The saved quote and payment history will remain unchanged; this new version stays pending until an admin accepts it.`;
+      revisionNotice.hidden = false;
+      addRecordButton.textContent = "Save revised quotation";
+      render();
     }
 
     async function assertQuotationWriteAccess() {
@@ -735,8 +853,10 @@
       try {
         if (!value("quoteNo")) fields.quoteNo.value = await getNextQuotationNumber();
         if (!value("date")) fields.date.value = getLocalDate();
+        await loadRevisionSource();
         render();
       } catch (error) {
+        addRecordButton.disabled = Boolean(revisionQuoteId);
         setExportStatus(error.message, "error");
         render();
       }
@@ -745,6 +865,9 @@
     async function collectRecord() {
       if (!fullModelChecked) await detectFullModel();
       await assertQuotationWriteAccess();
+      if (revisionSource && !fullModelAvailable) {
+        throw new Error("Quotation revisions require the Customer Tracker workflow to be available.");
+      }
       const projectName = value("projectName").trim();
       if (!projectName) throw new Error("Enter a project name before adding a record.");
       const customerName = value("customerName").trim();
@@ -754,21 +877,25 @@
         || !row.querySelector('[data-key="price"]').checkValidity())) {
         throw new Error("Item quantities and prices must be zero or more; prices must use no more than two decimal places.");
       }
-      const { data: matchingRecords, error: matchingError } = await supabaseClient
-        .from("quotations")
-        .select("id, quotation_number, customer_name, project_name")
-        .ilike("customer_name", customerName)
-        .ilike("project_name", projectName)
-        .limit(100);
-      if (matchingError) throw new Error(`Could not check existing records: ${matchingError.message}`);
-      const customerKey = normalizeMatch(customerName);
-      const projectKey = normalizeMatch(projectName);
-      const matchingRecord = (matchingRecords || []).find((record) =>
-        normalizeMatch(record.customer_name) === customerKey &&
-        normalizeMatch(record.project_name) === projectKey
-      );
-      let supersedesId = null;
-      let quotationNumber = matchingRecord ? matchingRecord.quotation_number : value("quoteNo").trim();
+      let matchingRecord = revisionSource;
+      if (!matchingRecord) {
+        const { data: matchingRecords, error: matchingError } = await supabaseClient
+          .from("quotations")
+          .select("id, quotation_number, customer_name, project_name, revision_number")
+          .ilike("customer_name", customerName)
+          .ilike("project_name", projectName)
+          .order("revision_number", { ascending:false })
+          .limit(100);
+        if (matchingError) throw new Error(`Could not check existing records: ${matchingError.message}`);
+        const customerKey = normalizeMatch(customerName);
+        const projectKey = normalizeMatch(projectName);
+        matchingRecord = (matchingRecords || []).find((record) =>
+          normalizeMatch(record.customer_name) === customerKey &&
+          normalizeMatch(record.project_name) === projectKey
+        ) || null;
+      }
+      let supersedesId = revisionSource?.id || null;
+      let quotationNumber = value("quoteNo").trim();
       if (!quotationNumber) quotationNumber = await getNextQuotationNumber();
 
       const items = itemRows.map((row) => ({
@@ -788,7 +915,6 @@
       })));
       const images = await Promise.all([...slotInputs.querySelectorAll("[data-image-preview]")].filter((image) => !image.hidden && image.getAttribute("src")).map((image) => fileSourceToDataUrl(image.src)));
       const record = {
-        id: matchingRecord ? matchingRecord.id : undefined,
         quotation_number: quotationNumber,
         project_name: projectName,
         quotation_year: Number(quotationNumber.slice(0, 4)),
@@ -808,19 +934,19 @@
         updated_at: new Date().toISOString()
       };
 
-      if (matchingRecord) {
-        const overwrite = window.confirm(`A quotation already exists for:\nCustomer: ${customerName}\nProject: ${projectName}\n\nOK: save a new revision\nCancel: add another quotation`);
-        if (!overwrite) {
-          delete record.id;
-          record.quotation_number = await getNextQuotationNumber();
-          record.quotation_year = Number(record.quotation_number.slice(0, 4));
-        } else if (fullModelAvailable) {
+      if (matchingRecord && !revisionSource) {
+        const action = await chooseExistingQuotationAction(customerName, projectName);
+        if (action === "revision") {
+          if (!fullModelAvailable) throw new Error("Quotation revisions require the Customer Tracker workflow to be available.");
           supersedesId = matchingRecord.id;
-          delete record.id;
-          record.quotation_number = await getNextQuotationNumber();
-          record.quotation_year = Number(record.quotation_number.slice(0, 4));
+        } else if (action !== "separate") {
+          return;
         }
+        quotationNumber = await getNextQuotationNumber();
+        record.quotation_number = quotationNumber;
+        record.quotation_year = Number(quotationNumber.slice(0, 4));
       }
+      delete record.id;
       const quotedAmount = items.reduce((total, item) => total + Number(item.qty || 0) * Number(item.price || 0), 0);
       let linkedTracker;
       let projectRecord = null;
@@ -830,7 +956,7 @@
           id:syncResult.tracker_id,
           project_name:record.project_name,
           stage:syncResult.stage,
-          quotedAmount,
+          quotedAmount:Number(syncResult.tracker_quoted_amount ?? syncResult.quoted_amount ?? quotedAmount),
           created:syncResult.tracker_created
         };
         projectRecord = { revisionNumber:syncResult.revision_number };
@@ -847,7 +973,14 @@
       render();
       const trackerAction = linkedTracker.created ? "created" : "updated";
       const revisionSummary = projectRecord ? ` · Revision ${projectRecord.revisionNumber}` : "";
-      setExportStatus(`Saved quotation ${record.quotation_number}${revisionSummary}. Customer Tracker ${trackerAction}: ${linkedTracker.project_name} · ${linkedTracker.stage} · Quoted ${money(linkedTracker.quotedAmount)}.`, "success");
+      const acceptanceSummary = supersedesId
+        ? ` Pending customer acceptance; the current tracker quote remains ${money(linkedTracker.quotedAmount)}. An admin can accept it from Saved Quotations after approval.`
+        : "";
+      setExportStatus(`Saved quotation ${record.quotation_number}${revisionSummary}. Customer Tracker ${trackerAction}: ${linkedTracker.project_name} · ${linkedTracker.stage} · Quoted ${money(linkedTracker.quotedAmount)}.${acceptanceSummary}`, "success");
+      if (supersedesId) {
+        revisionSaved = true;
+        addRecordButton.textContent = "Revision saved";
+      }
     }
 
     async function createPaperImage() {
@@ -923,7 +1056,7 @@
       } catch (error) {
         setExportStatus(error.message || "Could not save this quotation record.", "error");
       } finally {
-        addRecordButton.disabled = false;
+        addRecordButton.disabled = revisionSaved;
       }
     });
 

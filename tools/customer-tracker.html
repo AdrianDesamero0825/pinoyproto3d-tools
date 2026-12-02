@@ -131,6 +131,15 @@
     .tracker-expanded { padding:0 17px 17px; border-top:1px solid var(--line); }
     .tracker-meta { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; color:var(--muted); font-size:12px; }
     .tracker-notes { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--line); color:#c8d2de; white-space:pre-wrap; }
+    .quote-items-scroll { margin-top:10px; overflow-x:auto; white-space:normal; }
+    .quote-item-table { width:100%; min-width:620px; border-collapse:collapse; font-size:12px; }
+    .quote-item-table caption { padding:0 0 7px; color:var(--muted); font-weight:700; text-align:left; }
+    .quote-item-table th,.quote-item-table td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    .quote-item-table th { color:var(--muted); font-size:11px; }
+    .quote-item-table .quote-number { text-align:right; white-space:nowrap; }
+    .quote-item-table tfoot td { color:var(--ink); font-weight:800; }
+    .quote-items-scroll:focus-visible { outline:2px solid rgba(255,114,0,.7); outline-offset:3px; }
+    .quote-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .tracker-actions { display:flex; gap:8px; margin-top:14px; }
     .empty { padding:32px 18px; border:1px dashed var(--line); border-radius:var(--radius-card); color:var(--muted); text-align:center; }
     @media (max-width:900px) { .workspace { grid-template-columns:1fr; } .panel { max-width:none; } }
@@ -284,6 +293,8 @@
     let paymentRequestInFlight = false;
     let loadedCustomerInquiries = [];
     let inquirySignedFiles = new Map();
+    let inquiryCleanupPendingCount = 0;
+    let inquiryCleanupStatusError = "";
     const expandedInquiryIds = new Set();
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
     const normalizeMatch = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -753,7 +764,28 @@
         const quotedAmount = tracker.quotedAmount || (tracker.quotation ? quotationTotal(tracker.quotation) : 0);
         const paidAmount = tracker.paidAmount || 0;
         const balance = Math.max(quotedAmount - paidAmount, 0);
-        const quotationInfo = tracker.quotation ? `<div class="tracker-notes">Saved quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · ${escapeHtml(tracker.quotation.quotation_date || "No date")} · ${formatMoney(quotedAmount)}<br>Paid: ${formatMoney(paidAmount)} · Balance: ${formatMoney(balance)}<br><button type="button" class="secondary" data-download-quotation="${escapeHtml(tracker.quotation.id)}">Download PDF</button></div>` : "";
+        const proposedAmount = tracker.quotation ? quotationTotal(tracker.quotation) : 0;
+        const quoteItems = Array.isArray(tracker.quotation?.items) ? tracker.quotation.items : [];
+        const quoteItemsTable = quoteItems.length
+          ? `<div class="quote-items-scroll" role="region" aria-label="Quotation line items" tabindex="0"><table class="quote-item-table"><caption>Items in quotation ${escapeHtml(tracker.quotation.quotation_number)}</caption><thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Material</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Line total</th></tr></thead><tbody>${quoteItems.map((item) => {
+            const quantity = Number(item.qty || 0);
+            const unitPrice = Number(item.price || 0);
+            return `<tr><td>${escapeHtml(item.item || "—")}</td><td>${escapeHtml(item.description || "—")}</td><td>${escapeHtml(item.material || "—")}</td><td>${escapeHtml(item.qty ?? "—")}</td><td class="quote-number">${formatMoney(unitPrice)}</td><td class="quote-number">${formatMoney(quantity * unitPrice)}</td></tr>`;
+          }).join("")}</tbody><tfoot><tr><td colspan="5">Quotation total</td><td class="quote-number">${formatMoney(proposedAmount)}</td></tr></tfoot></table></div>`
+          : '<p class="drive-help">No item breakdown is recorded for this quotation.</p>';
+        const quotationSummary = !tracker.quotation
+          ? ""
+          : tracker.quotation.status === "pending_acceptance"
+            ? `Pending revised quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · Proposed ${formatMoney(proposedAmount)} · Awaiting acceptance<br>Current agreed total: ${formatMoney(quotedAmount)}`
+            : tracker.quotation.status === "accepted"
+              ? `Accepted quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · ${escapeHtml(tracker.quotation.quotation_date || "No date")} · ${formatMoney(quotedAmount)}`
+              : Math.abs(proposedAmount - quotedAmount) > 0.01
+                ? `Separate quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · Proposed ${formatMoney(proposedAmount)} · Current agreed total: ${formatMoney(quotedAmount)}`
+                : `Saved quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · ${escapeHtml(tracker.quotation.quotation_date || "No date")} · ${formatMoney(quotedAmount)}`;
+        const quotationActions = tracker.quotation
+          ? `<div class="quote-actions"><button type="button" class="secondary" data-download-quotation="${escapeHtml(tracker.quotation.id)}">Download PDF</button>${isOperator && fullModelAvailable ? `<button type="button" data-revise-quotation="${escapeHtml(tracker.quotation.id)}">Edit quote as new revision</button>` : ""}</div>${isOperator && fullModelAvailable ? '<p class="drive-help">Edits create a pending revision; the current agreed total and payment history stay unchanged until admin acceptance.</p>' : ""}`
+          : "";
+        const quotationInfo = tracker.quotation ? `<section class="tracker-notes" aria-label="Quotation details">${quotationSummary}<br>Paid: ${formatMoney(paidAmount)} · Balance: ${formatMoney(balance)}${quoteItemsTable}${quotationActions}</section>` : "";
         const paymentTypeLabels = { payment:"Payment received", opening_balance:"Opening balance", refund:"Refund", adjustment_increase:"Adjustment increase", adjustment_decrease:"Adjustment decrease" };
         const paymentHistory = paymentLedgerAvailable
           ? tracker.payments.length
@@ -807,7 +839,148 @@
         return null;
       }
     }
+    const inquiryAttachmentPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(stl|obj|step|stp|3mf|zip|png|jpg|jpeg|webp)$/i;
     const inquiryProjectKey = (customerName, projectName) => `${normalizeMatch(customerName)}|${normalizeMatch(projectName)}`;
+    function getInquiryAttachmentPaths(uploadedFiles) {
+      if (!Array.isArray(uploadedFiles) || uploadedFiles.length > 5) return null;
+      const paths = [];
+      const seen = new Set();
+      for (const file of uploadedFiles) {
+        if (!file || typeof file.path !== "string" || !inquiryAttachmentPathPattern.test(file.path) || seen.has(file.path)) return null;
+        paths.push(file.path);
+        seen.add(file.path);
+      }
+      return paths;
+    }
+    async function removeInquiryAttachmentPaths(paths) {
+      try {
+        const filesByBatch = new Map();
+        paths.forEach((path) => {
+          const [batchId, fileName] = path.split("/");
+          const files = filesByBatch.get(batchId) || [];
+          files.push({ fileName, path });
+          filesByBatch.set(batchId, files);
+        });
+        const existingPaths = [];
+        for (const [batchId, files] of filesByBatch) {
+          const { data, error } = await supabaseClient.storage
+            .from("customer-inquiry-files")
+            .list(batchId, { limit:5 });
+          if (error) return error.message;
+          const existingNames = new Set((data || []).map((file) => file.name));
+          files.forEach(({ fileName, path }) => {
+            if (existingNames.has(fileName)) existingPaths.push(path);
+          });
+        }
+        if (!existingPaths.length) return "";
+        const { error } = await supabaseClient.storage
+          .from("customer-inquiry-files")
+          .remove(existingPaths);
+        return error?.message || "";
+      } catch (error) {
+        return error.message || "Unexpected storage error.";
+      }
+    }
+    async function retryPendingInquiryFileCleanup() {
+      try {
+        const { data: jobs, error: jobsError } = await supabaseClient.rpc("list_pending_customer_inquiry_file_cleanup");
+        if (jobsError) return { pending:0, error:jobsError.message };
+        if (!Array.isArray(jobs)) return { pending:0, error:"The cleanup service returned an invalid response." };
+        let pending = 0;
+        let firstError = "";
+        for (const job of jobs) {
+          const paths = getInquiryAttachmentPaths(job?.uploaded_files);
+          if (typeof job?.id !== "string" || !paths) {
+            pending += 1;
+            if (!firstError) firstError = "A pending cleanup record has invalid attachment data.";
+            continue;
+          }
+          const fileError = await removeInquiryAttachmentPaths(paths);
+          if (fileError) {
+            pending += 1;
+            if (!firstError) firstError = fileError;
+            continue;
+          }
+          const { error: completeError } = await supabaseClient.rpc("complete_customer_inquiry_file_cleanup", { p_job_id:job.id });
+          if (completeError && !completeError.message.includes("Customer inquiry cleanup job not found")) {
+            pending += 1;
+            if (!firstError) firstError = completeError.message;
+          }
+        }
+        return { pending, error:firstError };
+      } catch (error) {
+        return { pending:0, error:error.message || "Unexpected cleanup error." };
+      }
+    }
+    async function deleteCustomerInquiry(inquiry, button) {
+      if (!session || !isAdmin) {
+        inquiryQueueStatus.textContent = "Only an admin can delete customer inquiries.";
+        inquiryQueueStatus.className = "status error";
+        return;
+      }
+
+      const paths = getInquiryAttachmentPaths(inquiry.uploaded_files);
+      if (!paths) {
+        inquiryQueueStatus.textContent = "Could not safely delete this inquiry because its attachment list is invalid. No changes were made.";
+        inquiryQueueStatus.className = "status error";
+        return;
+      }
+
+      const confirmation = [
+        `Permanently delete the inquiry from ${inquiry.customer_name}?`,
+        paths.length ? `Its ${paths.length} uploaded file${paths.length === 1 ? "" : "s"} will also be deleted.` : "",
+        inquiry.tracker_id ? "The linked customer project and its copied notes will remain." : "",
+        "This cannot be undone."
+      ].filter(Boolean).join("\n\n");
+      if (!window.confirm(confirmation)) return;
+
+      const buttonLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = "Deleting…";
+      inquiryQueueStatus.textContent = "Deleting inquiry and attachments…";
+      inquiryQueueStatus.className = "status";
+      try {
+        const { data, error } = await supabaseClient.rpc("delete_customer_inquiry", { p_inquiry_id:inquiry.id });
+        if (error) {
+          const refreshed = await loadCustomerInquiries();
+          if (refreshed && !loadedCustomerInquiries.some((item) => item.id === inquiry.id) && error.message.includes("Customer inquiry not found")) {
+            inquiryQueueStatus.textContent = "This inquiry was already removed. Pending private-file cleanup was retried.";
+            inquiryQueueStatus.className = "status";
+            return;
+          }
+          inquiryQueueStatus.textContent = `Could not delete inquiry: ${error.message}. No changes were made.`;
+          inquiryQueueStatus.className = "status error";
+          return;
+        }
+        if (!data || typeof data.job_id !== "string") {
+          await loadCustomerInquiries();
+          inquiryQueueStatus.textContent = "The deletion request did not confirm its result. Refresh to check the inquiry list and retry any pending file cleanup.";
+          inquiryQueueStatus.className = "status error";
+          return;
+        }
+        if (await loadCustomerInquiries()) {
+          if (inquiryCleanupPendingCount || inquiryCleanupStatusError) {
+            inquiryQueueStatus.textContent = `Inquiry deleted, but private-file cleanup is pending. Use Refresh to retry.${inquiryCleanupStatusError ? ` ${inquiryCleanupStatusError}` : ""}`;
+            inquiryQueueStatus.className = "status error";
+          } else {
+            inquiryQueueStatus.textContent = "Inquiry and uploaded files deleted.";
+            inquiryQueueStatus.className = "status";
+          }
+        } else {
+          inquiryQueueStatus.textContent = "Inquiry deletion was recorded, but the queue could not refresh. Use Refresh to check the result and retry any pending file cleanup.";
+          inquiryQueueStatus.className = "status error";
+        }
+      } catch (error) {
+        await loadCustomerInquiries();
+        inquiryQueueStatus.textContent = `Could not confirm inquiry deletion: ${error.message || "Unexpected error."}. Refresh to check the result and retry any pending file cleanup.`;
+        inquiryQueueStatus.className = "status error";
+      } finally {
+        if (button.isConnected) {
+          button.disabled = false;
+          button.textContent = buttonLabel;
+        }
+      }
+    }
     async function transferInquiryToCustomerProjects(inquiry, button) {
       if (!session || !isAdmin) {
         inquiryQueueStatus.textContent = "Only an admin can transfer inquiries to Customer projects.";
@@ -1025,6 +1198,14 @@
           duplicateWarning.textContent = "Multiple matching projects found. Resolve duplicates before transferring.";
           actions.append(duplicateWarning);
         }
+        if (isAdmin) {
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "danger";
+          deleteButton.type = "button";
+          deleteButton.textContent = "Delete inquiry";
+          deleteButton.addEventListener("click", () => deleteCustomerInquiry(inquiry, deleteButton));
+          actions.append(deleteButton);
+        }
         if (actions.childElementCount) expanded.append(actions);
         inquiryQueueElement.append(card);
       });
@@ -1069,8 +1250,24 @@
         loadedCustomerInquiries = inquiries;
         inquirySignedFiles = signedInquiryFiles;
         renderCustomerInquiries(inquiries, signedInquiryFiles);
-        inquiryQueueStatus.textContent = `${inquiries.length} customer ${inquiries.length === 1 ? "inquiry" : "inquiries"}`;
-        inquiryQueueStatus.className = "status";
+        inquiryCleanupPendingCount = 0;
+        inquiryCleanupStatusError = "";
+        if (isAdmin) {
+          const cleanup = await retryPendingInquiryFileCleanup();
+          if (requestNumber !== inquiryQueueRequest) return false;
+          inquiryCleanupPendingCount = cleanup.pending;
+          inquiryCleanupStatusError = cleanup.error;
+        }
+        if (inquiryCleanupStatusError) {
+          inquiryQueueStatus.textContent = `${inquiries.length} customer ${inquiries.length === 1 ? "inquiry" : "inquiries"}. Could not confirm private-file cleanup: ${inquiryCleanupStatusError}`;
+          inquiryQueueStatus.className = "status error";
+        } else if (inquiryCleanupPendingCount) {
+          inquiryQueueStatus.textContent = `${inquiries.length} customer ${inquiries.length === 1 ? "inquiry" : "inquiries"}. ${inquiryCleanupPendingCount} deleted inquiry file cleanup${inquiryCleanupPendingCount === 1 ? "" : "s"} still pending; use Refresh to retry.`;
+          inquiryQueueStatus.className = "status error";
+        } else {
+          inquiryQueueStatus.textContent = `${inquiries.length} customer ${inquiries.length === 1 ? "inquiry" : "inquiries"}`;
+          inquiryQueueStatus.className = "status";
+        }
         return true;
       } catch (error) {
         if (requestNumber !== inquiryQueueRequest) return false;
@@ -1361,6 +1558,16 @@
     });
     searchInput.addEventListener("input", renderTrackers);
     trackersElement.addEventListener("click", async (event) => {
+      const reviseButton = event.target.closest("[data-revise-quotation]");
+      if (reviseButton) {
+        if (!isOperator || !fullModelAvailable) {
+          statusElement.textContent = "Sign in with an active business operator account to revise this quotation.";
+          statusElement.className = "status error";
+          return;
+        }
+        window.location.href = `quotation-maker.html?revise=${encodeURIComponent(reviseButton.dataset.reviseQuotation)}`;
+        return;
+      }
       const downloadButton = event.target.closest("[data-download-quotation]");
       if (downloadButton) {
         const quotation = trackers.find((tracker) => tracker.quotation?.id === downloadButton.dataset.downloadQuotation)?.quotation;
@@ -1442,7 +1649,7 @@
         return;
       }
       const deleteButton = event.target.closest("[data-delete-id]");
-      if (deleteButton && window.confirm("Delete this customer tracker? Trackers with payment history cannot be deleted.")) {
+      if (deleteButton && window.confirm("Delete this customer tracker? Trackers with payment history cannot be deleted. If a customer inquiry is linked, delete the inquiry first.")) {
         const tracker = trackers.find((item) => item.id === deleteButton.dataset.deleteId);
         const { error } = await supabaseClient.rpc("delete_customer_tracker", { p_tracker_id: deleteButton.dataset.deleteId });
         if (error) {

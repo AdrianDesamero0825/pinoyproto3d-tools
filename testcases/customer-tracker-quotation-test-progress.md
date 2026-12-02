@@ -1,14 +1,14 @@
 # Customer Tracker + Quotation Test Progress
 
-**Updated:** 2026-12-03 02:23 (+08:00)  
-**Source suite:** [customer-tracker-quotation-agent-test-cases.md](./customer-tracker-quotation-agent-test-cases.md)  
-**Overall:** Incomplete. The source suite contains 142 manual cases; no complete case-by-case pass count is available. Partial checks below are not full-case passes.
+**Updated:** 2026-12-03 02:31 (+08:00)
+**Source suite:** [customer-tracker-quotation-agent-test-cases.md](./customer-tracker-quotation-agent-test-cases.md)
+**Overall:** Incomplete. The source suite contains 143 manual cases after adding INQ-010; no complete case-by-case pass count is available. Partial checks below are not full-case passes.
 
 ## Environment and safety
 
 - The local preview used the production backend. The user explicitly authorized production testing, so writes were limited to the synthetic `QA-CTQ-20261203-0154` fixture.
 - This was not isolated staging; under the source suite's reporting rule, do not label these results `live verified`.
-- No migrations or deployment were performed. The preview server was stopped after testing.
+- No migrations were applied and no deployment was performed. The preview server was stopped after testing.
 - The fixture remains in production because it has payment history. Do not delete it or mistake it for customer data.
 
 ## Checks completed or observed
@@ -30,13 +30,14 @@ These are evidence of individual checks, not certification of every assertion in
 - **Responsive layout:** UX-007 at 320/375/768/1280 px; a 320 px overflow was fixed in [quotation-maker.html](../tools/quotation-maker.html).
 - **Payments:** Prior checks exercised payments, refund, adjustment, and rejected overpayment/over-refund attempts. Exact case-by-case outcomes were not preserved in the handoff, so these are not counted as full case passes.
 - **Stage regression:** STG-016 was checked in the UI; the local UI guard prevents returning a later-stage tracker to Inquiry. Database enforcement remains unverified.
+- **Inquiry deletion (INQ-010):** Implemented locally after this report's initial test run with an admin-only delete RPC and retryable private-file cleanup; not yet exercised because its migration is unapplied.
 
 The prior handoff says 18 case IDs were exercised, but does not name all 18. Unnamed IDs are not inferred as passed here.
 
 ## Still to test or blocked
 
 - **Access and roles (AUTH-001–008, PAY-011–013):** Need signed-out, viewer, operator, inactive-member, and nonmember test accounts. Direct unauthorized mutation and session-expiry checks remain untested.
-- **Inquiry workflows (INQ-001–009):** Transfer retries, ambiguity, invalid input, file limits/access, and delete interactions need isolated synthetic fixtures and safe storage tests.
+- **Inquiry workflows (INQ-001–010):** Transfer retries, ambiguity, invalid input, file limits/access, and delete interactions need isolated synthetic fixtures and safe storage tests.
 - **Tracker CRUD and lifecycle (TRK-001–014, STG-001–020):** Only selected UI checks were performed. Create/edit boundaries, rename collisions/atomicity, stale edits, full stage paths, and database-level regression checks remain incomplete.
 - **Quotation validation and export (QUO-001–016):** Full quantity/price boundaries, tampered-total rejection, workflow rollback, PDF/image behavior, and keyboard-only operation remain incomplete. Tampered totals were not submitted to production because a missing server check could persist inconsistent data.
 - **Customer change/cancellation (CHG-001–014):** Acceptance, decline, pause, cancellation, scope changes, and reopen paths need product behavior confirmation and safe staging fixtures.
@@ -45,10 +46,12 @@ The prior handoff says 18 case IDs were exercised, but does not name all 18. Unn
 - **Reliability (REL-001–014):** Concurrent sessions, network loss around commit, storage failures, signed-link expiry, and partial-failure recovery require staging and fault-injection controls.
 - **Accessibility/regression (UX-002–010):** Keyboard/screen-reader behavior, destructive dialogs, history clarity, PDF matching, and artifact leakage checks remain incomplete.
 
+INQ-010 is a new case and is **not yet verified**. It covers admin-only deletion, confirmation cancellation, private attachment cleanup/retry, preservation of linked tracker data, and explicit handling of partial failures.
+
 ## Local changes requiring separate release approval
 
 - [customer-tracker.html](../tools/customer-tracker.html) blocks the UI transition back to Inquiry; [transaction-records.html](../tools/transaction-records.html) and the tracker now choose the latest linked quotation deterministically.
-- [20261203000000_validate_quotation_items.sql](../supabase/migrations/20261203000000_validate_quotation_items.sql) and [20261203010000_prevent_tracker_return_to_inquiry.sql](../supabase/migrations/20261203010000_prevent_tracker_return_to_inquiry.sql) are local and unapplied. Production enforcement of those rules is **not yet verified**.
+- [20261203000000_validate_quotation_items.sql](../supabase/migrations/20261203000000_validate_quotation_items.sql), [20261203010000_prevent_tracker_return_to_inquiry.sql](../supabase/migrations/20261203010000_prevent_tracker_return_to_inquiry.sql), and [20261203020000_admin_delete_customer_inquiry.sql](../supabase/migrations/20261203020000_admin_delete_customer_inquiry.sql) are local and unapplied. Production enforcement of those rules is **not yet verified**.
 - No production migration or deployment is included in this test run.
 
 ## Recommended next run

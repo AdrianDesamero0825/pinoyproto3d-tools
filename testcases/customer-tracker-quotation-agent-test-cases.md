@@ -59,6 +59,9 @@ Expected: DB rejects, UI explains before action, no partial unlink/delete.
 ### INQ-009 — Inquiry queue read error vs empty
 Simulate denied/network failure and successful empty result. Expected: distinct error/empty states and retry.
 
+### INQ-010 — Admin deletes an inquiry
+As admin, delete synthetic untransferred and transferred inquiries, with and without uploaded files; also cancel the confirmation. Expected: only the selected inquiry is removed; linked tracker, copied notes, quotations, and payments remain. Uploaded private files are removed, with failures retained in the cleanup queue and retried. Viewer/operator delete-RPC calls are denied; direct browser DELETE remains unavailable; storage DELETE is denied by RLS. Failures are shown explicitly and never reported as a successful deletion.
+
 ## B. Tracker create/edit/delete
 
 ### TRK-001 — Minimal tracker
@@ -89,6 +92,12 @@ As admin confirm deletion in isolated test. Expected: only intended tracker remo
 Expected: DB rejects, UI explains, all tracker/quote/ledger rows remain.
 ### TRK-014 — Delete with inquiry but no payment
 Expected: UI should pre-disable/explain; if RPC rejects, error visible and no partial change.
+### TRK-015 — Quotation item breakdown
+Use a local-only LoRaCTS fixture with a current agreed total of PHP 2,060 and a pending quote containing 3D modelling (qty 1, PHP 1,700) and 3D printing (qty 1, PHP 487). Expected: both rows and their line totals render, proposed total is PHP 2,187, and current agreed total remains PHP 2,060 until admin acceptance; long tables remain horizontally usable on mobile and text renders safely.
+### TRK-016 — Revise and download from tracker
+As operator/admin open the linked quotation, revise it, then download its PDF. Expected: revision form is prefilled, the original quote remains unchanged pending acceptance, and the PDF matches the selected quotation; viewers cannot revise.
+### TRK-017 — Revision migration unavailable
+Run the revision flow against a database where `accept_quotation_revision` is not installed. Expected: the UI explains that the revision migration is required before saving; the quotation workflow RPC is not called, and no quote, tracker, or payment row changes.
 
 ## C. Stage transitions
 Run against clean fixtures. Record stage, quote amount, paid total, and ledger count before/after each attempt.
@@ -157,7 +166,7 @@ Select existing, type new, change customer after project selection, use similar 
 ### QUO-010 — First quote workflow
 Expected: one canonical project, appropriate tracker, linked quote; transaction rollback if any step fails.
 ### QUO-011 — Existing quote: revision choice
-Expected: new immutable revision supersedes intended prior revision, same project/tracker, correct revision number.
+Expected: selected quotation is preloaded into the maker; save creates a new revision pending customer acceptance; the prior quote and agreed tracker amount remain unchanged until admin acceptance.
 ### QUO-012 — Existing quote: separate quote/alternative choice
 Expected: independent quote without corrupting revision chain; link and price meaning clear.
 ### QUO-013 — Workflow RPC fails mid-save
@@ -170,10 +179,10 @@ Test supported formats/sizes, unsupported/corrupt image, QR replacement. Expecte
 Check 320/375px and keyboard-only operation. Expected: no page overflow; controls/focus/labels usable.
 
 ## E. Quote revisions and customer mind changes
-For acceptance, pause, cancellation, and reopen features that do not exist, mark `NOT IMPLEMENTED`; do not simulate by unsafe DB writes.
+Quote acceptance is implemented through the pending-revision workflow below. Pause, cancellation, and reopen features remain `NOT IMPLEMENTED`; do not simulate them by unsafe DB writes.
 
 ### CHG-001 — Customer accepts quote
-Expected: accepted revision, acceptance time/actor/source recorded; tracker agreed total matches it.
+Expected: admin acceptance marks the revision accepted; the tracker agreed total changes atomically; prior accepted revision and payment rows remain auditable.
 ### CHG-002 — Customer declines
 Expected: declined/reason retained; quote history remains; tracker not deleted.
 ### CHG-003 — Quote expires/no response
@@ -200,6 +209,18 @@ Expected: explicit reason/resume stage or linked new tracker; never silently res
 Expected: no silent bypass; documented policy, approver, reason, and outstanding amount.
 ### CHG-014 — New project/repeat order
 Expected: distinct work history; old quote/payment data stays attached to old order.
+### CHG-015 — Pending revision leaves current quote unchanged
+Start with an accepted/saved quote of 2,060.00 and payment history; create a 2,187.00 revision. Expected: new quote is pending acceptance, old quote remains intact, tracker quoted amount and balance stay based on 2,060.00, and paid ledger rows are unchanged.
+### CHG-016 — Accept higher revision after partial payment
+Accept the pending 2,187.00 revision when net paid-to-date is below that amount. Expected: accepted quote becomes current; tracker total is 2,187.00; payment rows are unchanged; balance is 2,187.00 minus net paid-to-date.
+### CHG-017 — Reject revision below paid-to-date
+Attempt to accept a pending quote below the net payment-ledger total. Expected: acceptance fails with a reconciliation message; quote remains pending; tracker amount, stage, and all ledger rows are unchanged.
+### CHG-018 — Acceptance authorization
+Attempt acceptance as signed-out, viewer, and operator users, then as an active admin. Expected: only the admin can accept; failed attempts leave quotation, tracker, and payments unchanged.
+### CHG-019 — Replace an already pending revision
+Create a second revision from the pending revision. Expected: new revision is pending, previous pending revision is superseded, and the previously agreed tracker amount remains unchanged.
+### CHG-020 — Reject stale or cross-project revision source
+Try to revise a superseded/non-latest quote and submit a revision payload with a different customer or project identity. Expected: server rejects both; no extra quotation or tracker changes are committed.
 
 ## F. Payments, refunds, and ledger integrity
 
