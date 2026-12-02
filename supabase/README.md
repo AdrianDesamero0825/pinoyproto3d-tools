@@ -64,6 +64,10 @@ npx supabase db push
 
 Before applying, verify the target project's migration history matches its actual schema. If objects were created manually or the history is missing/out of sync, stop and reconcile the migration baseline before running `db push`; do not replay old migrations or copy fragments into production. Apply each migration exactly once through the reviewed migration history.
 
+## Quotation item validation
+
+Apply `migrations/20261203000000_validate_quotation_items.sql` after the pending business-workflow migrations in filename order. It validates quotation item quantities, unit prices, and totals in a database trigger so invalid values cannot bypass browser validation through direct table writes or the quotation workflow RPC.
+
 ## Customer inquiry intake
 
 The customer form writes to `public.customer_inquiries` through the `customer-inquiry` Edge Function. Anonymous users have no table read or write grants. The function validates the form, verifies Cloudflare Turnstile server-side, applies the private rate limit, and inserts through the server-side Supabase key. Active business members can read the queue in Customer Tracker; only admins can update inquiry status.

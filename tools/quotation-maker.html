@@ -10,7 +10,6 @@
   <style>
     :root { --ink:var(--color-text); --muted:var(--color-muted); --panel:var(--color-panel); --panel-2:#111a24; --line:var(--color-border); --orange:var(--color-accent); --paper:#fff; --gold:#bd7a25; --dark:#17232c; }
     * { box-sizing:border-box; }
-    html { min-width:320px; }
     body { margin:0; min-height:100vh; min-height:100dvh; overflow-x:hidden; color:var(--ink); background:radial-gradient(circle at 85% 4%, rgba(255,114,0,.13), transparent 28rem),var(--color-page); font:14px/1.45 var(--font-ui); }
     .app { display:grid; grid-template-columns:var(--layout-sidebar-width) minmax(0,1fr); min-height:100vh; min-height:100dvh; }
     nav { position:fixed; top:0; left:0; z-index:10; display:flex; height:100vh; height:100dvh; min-height:0; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; padding:var(--space-nav-block) var(--space-4); border-right:1px solid var(--line); background:var(--color-navigation); }
@@ -449,7 +448,7 @@
     const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
     function render() {
       let total=0; const rows=[...document.querySelectorAll(".item-row")].map((row) => { const price=Number(row.querySelector('[data-key="price"]').value||0); const qty=Number(row.querySelector('[data-key="qty"]').value||0); total+=price*qty; return { item:row.querySelector('[data-key="item"]').value, description:row.querySelector('[data-key="description"]').value, material:row.querySelector('[data-key="material"]').value, qty, price }; });
-      const cells=rows.map((row) => `<tr><td>${row.item}</td><td>${row.description}</td><td>${row.material}</td><td>${row.qty||""}</td><td>${row.price?money(row.price):""}</td><td>${row.price?money(row.price*row.qty):""}</td></tr>`).join("");
+      const cells=rows.map((row) => `<tr><td>${escapeHtml(row.item)}</td><td>${escapeHtml(row.description)}</td><td>${escapeHtml(row.material)}</td><td>${row.qty||""}</td><td>${row.price?money(row.price):""}</td><td>${row.price?money(row.price*row.qty):""}</td></tr>`).join("");
       const slotImages=[...slotInputs.querySelectorAll(".image-upload-card")].map((card)=> {
         const image=card.querySelector("[data-image-preview]");
         return image && !image.hidden && image.getAttribute("src")
@@ -477,7 +476,15 @@
       const businessName = escapeHtml(value("businessName"));
       const businessContact = escapeHtml(value("businessContact"));
       const businessEmail = escapeHtml(value("businessEmail"));
-      document.getElementById("paper").innerHTML = `<div class="paper-header"><div class="logo-line"><img class="logo-image" src="../assets/images/pinoyproto3d-logo.webp" alt="PinoyProto 3D logo"><div class="logo-word">QUOTATION</div></div><div class="meta"><div>QUOTATION NO.: ${value("quoteNo")}</div><div>DATE: ${value("date")}</div><div>CUSTOMER NAME: ${value("customerName")}</div><div>CONTACT NO.: ${value("contact")}</div><div class="wide">ADDRESS: ${value("address")}</div></div></div><div class="paper-body"><h2>PROJECT DETAILS</h2><div class="project-meta"><div>PROJECT NAME: ${value("projectName")}</div><div>BILL TO: ${value("billTo")}</div><div>SHIP TO: ${value("shipTo")}</div></div><table class="quote-table"><thead><tr><th>ITEM</th><th>DESCRIPTION</th><th>MATERIAL</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL PRICE</th></tr></thead><tbody>${cells}</tbody><tfoot><tr><td colspan="4"></td><td class="total-label">GRAND TOTAL</td><td class="total">${money(total)}</td></tr></tfoot></table><div class="lower"><div class="terms"><h3>Terms &amp; Conditions:</h3><div>${terms}</div></div><div class="renders" style="--image-columns:${imageColumns}">${slotImages.join("")}</div></div><section class="payment-section"><h3>Payment Information:</h3><div class="payment-preview">${paymentCards}</div></section></div><div class="paper-footer"><strong>THANK YOU FOR YOUR TRUST!</strong><div class="business-info">${businessName} | ${businessContact} | ${businessEmail}</div></div>`;
+      const quoteNo = escapeHtml(value("quoteNo"));
+      const date = escapeHtml(value("date"));
+      const customerName = escapeHtml(value("customerName"));
+      const contact = escapeHtml(value("contact"));
+      const address = escapeHtml(value("address"));
+      const projectName = escapeHtml(value("projectName"));
+      const billTo = escapeHtml(value("billTo"));
+      const shipTo = escapeHtml(value("shipTo"));
+      document.getElementById("paper").innerHTML = `<div class="paper-header"><div class="logo-line"><img class="logo-image" src="../assets/images/pinoyproto3d-logo.webp" alt="PinoyProto 3D logo"><div class="logo-word">QUOTATION</div></div><div class="meta"><div>QUOTATION NO.: ${quoteNo}</div><div>DATE: ${date}</div><div>CUSTOMER NAME: ${customerName}</div><div>CONTACT NO.: ${contact}</div><div class="wide">ADDRESS: ${address}</div></div></div><div class="paper-body"><h2>PROJECT DETAILS</h2><div class="project-meta"><div>PROJECT NAME: ${projectName}</div><div>BILL TO: ${billTo}</div><div>SHIP TO: ${shipTo}</div></div><table class="quote-table"><thead><tr><th>ITEM</th><th>DESCRIPTION</th><th>MATERIAL</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL PRICE</th></tr></thead><tbody>${cells}</tbody><tfoot><tr><td colspan="4"></td><td class="total-label">GRAND TOTAL</td><td class="total">${money(total)}</td></tr></tfoot></table><div class="lower"><div class="terms"><h3>Terms &amp; Conditions:</h3><div>${terms}</div></div><div class="renders" style="--image-columns:${imageColumns}">${slotImages.join("")}</div></div><section class="payment-section"><h3>Payment Information:</h3><div class="payment-preview">${paymentCards}</div></section></div><div class="paper-footer"><strong>THANK YOU FOR YOUR TRUST!</strong><div class="business-info">${businessName} | ${businessContact} | ${businessEmail}</div></div>`;
     }
     render();
     const paper = document.getElementById("paper");
@@ -742,6 +749,11 @@
       if (!projectName) throw new Error("Enter a project name before adding a record.");
       const customerName = value("customerName").trim();
       if (!customerName) throw new Error("Enter a customer name before adding a record.");
+      const itemRows = [...document.querySelectorAll(".item-row")];
+      if (itemRows.some((row) => !row.querySelector('[data-key="qty"]').checkValidity()
+        || !row.querySelector('[data-key="price"]').checkValidity())) {
+        throw new Error("Item quantities and prices must be zero or more; prices must use no more than two decimal places.");
+      }
       const { data: matchingRecords, error: matchingError } = await supabaseClient
         .from("quotations")
         .select("id, quotation_number, customer_name, project_name")
@@ -759,7 +771,7 @@
       let quotationNumber = matchingRecord ? matchingRecord.quotation_number : value("quoteNo").trim();
       if (!quotationNumber) quotationNumber = await getNextQuotationNumber();
 
-      const items = [...document.querySelectorAll(".item-row")].map((row) => ({
+      const items = itemRows.map((row) => ({
         item: row.querySelector('[data-key="item"]').value,
         description: row.querySelector('[data-key="description"]').value,
         material: row.querySelector('[data-key="material"]').value,

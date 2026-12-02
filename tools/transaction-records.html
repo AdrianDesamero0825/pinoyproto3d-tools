@@ -91,40 +91,92 @@
     const adminSessionLabel = document.getElementById("adminSessionLabel");
     const logoutButton = document.getElementById("logoutButton");
     let session = null;
+    let isAdmin = false;
     let transactions = [];
     let quotations = [];
+    let loadState = "loading";
+    let loadError = "";
+    let loadRequestId = 0;
+    let permissionRequest = 0;
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
     const money = (value) => Number(value || 0).toLocaleString("en-PH", { style:"currency", currency:"PHP" });
     const total = (quotation) => (quotation?.items || []).reduce((sum, item) => sum + Number(item.qty || 0) * Number(item.price || 0), 0);
     function render() {
+      if (loadState === "loading") {
+        statusElement.textContent = "Loading completed transactions...";
+        statusElement.className = "status";
+        transactionsElement.innerHTML = `<div class="empty">Loading completed transactions...</div>`;
+        return;
+      }
+      if (loadState === "error") {
+        statusElement.textContent = loadError;
+        statusElement.className = "status error";
+        transactionsElement.innerHTML = `<div class="empty">Transactions are unavailable until the data can be loaded.</div>`;
+        return;
+      }
       const query = searchInput.value.trim().toLowerCase();
       const filtered = transactions.filter((item) => [item.project_name, item.customer_name].some((value) => String(value || "").toLowerCase().includes(query)));
       statusElement.textContent = `${transactions.length} completed transaction${transactions.length === 1 ? "" : "s"}`;
       transactionsElement.innerHTML = filtered.length ? filtered.map((item) => {
         const quotation = quotations.find((record) => record.tracker_id === item.id) || quotations.find((record) => String(record.customer_name).trim().toLowerCase() === String(item.customer_name).trim().toLowerCase() && String(record.project_name).trim().toLowerCase() === String(item.project_name).trim().toLowerCase());
         const amount = quotation ? total(quotation) : Number(item.quoted_amount || 0);
-        const deleteButton = session ? `<button class="danger" type="button" data-delete-id="${escapeHtml(item.id)}">Delete transaction</button>` : "";
+        const deleteButton = isAdmin ? `<button class="danger" type="button" data-delete-id="${escapeHtml(item.id)}">Delete transaction</button>` : "";
         return `<article class="transaction-card"><h2>${escapeHtml(item.project_name || "Untitled project")}</h2><div class="transaction-meta"><span>Customer: <strong>${escapeHtml(item.customer_name || "No customer name")}</strong></span><span>Completed: ${escapeHtml(item.updated_at ? new Date(item.updated_at).toLocaleDateString("en-PH") : "No date")}</span></div><p>Amount: ${money(amount)} · Paid: ${money(item.paid_amount)} · Balance: ${money(Math.max(amount - Number(item.paid_amount || 0), 0))}</p>${deleteButton}</article>`;
       }).join("") : `<div class="empty">${transactions.length ? "No transactions match your search." : "No completed customer orders yet."}</div>`;
     }
-    function setAdminState(nextSession) {
+    async function setAdminState(nextSession) {
+      const request = ++permissionRequest;
       session = nextSession;
+      isAdmin = false;
       logoutButton.hidden = !session;
-      adminSessionLabel.textContent = session ? `Signed in as ${session.user.email}. Manage this shared session from the homepage.` : "Sign in from the homepage to enable admin features across the website.";
+      if (!session) {
+        adminSessionLabel.textContent = "Sign in from the homepage to enable admin features across the website.";
+      } else {
+        const sessionUserId = session.user.id;
+        adminSessionLabel.textContent = `Signed in as ${session.user.email}. Checking permissions...`;
+        const { data: membership, error } = await supabaseClient
+          .from("team_members")
+          .select("role, active")
+          .eq("user_id", sessionUserId)
+          .maybeSingle();
+        if (request !== permissionRequest || session?.user?.id !== sessionUserId) return;
+        if (error) {
+          adminSessionLabel.textContent = `Could not verify admin permissions: ${error.message}. Admin changes are locked.`;
+        } else {
+          isAdmin = Boolean(membership?.active && ["owner", "admin"].includes(membership.role));
+          adminSessionLabel.textContent = isAdmin
+            ? `Signed in as ${session.user.email}. Admin changes enabled.`
+            : `Signed in as ${session.user.email}. View-only access; admin changes are locked.`;
+        }
+      }
+      if (request !== permissionRequest) return;
       render();
     }
     async function load() {
+      const requestId = ++loadRequestId;
+      loadState = "loading";
+      loadError = "";
+      render();
       const [{ data: trackers, error: trackerError }, { data: records, error: recordError }] = await Promise.all([
         supabaseClient.from("customer_trackers").select("id, customer_name, project_name, quoted_amount, paid_amount, updated_at").eq("stage", "Completed").order("updated_at", { ascending:false }),
-        supabaseClient.from("quotations").select("id, tracker_id, customer_name, project_name, items")
+        supabaseClient.from("quotations").select("id, tracker_id, customer_name, project_name, items, revision_number, created_at").order("created_at", { ascending:false }).order("revision_number", { ascending:false })
       ]);
-      if (trackerError || recordError) { statusElement.textContent = `Could not load transactions: ${(trackerError || recordError).message}`; statusElement.className = "status error"; return; }
+      if (requestId !== loadRequestId) return;
+      if (trackerError || recordError) {
+        transactions = [];
+        quotations = [];
+        loadState = "error";
+        loadError = `Could not load transactions: ${(trackerError || recordError).message}`;
+        render();
+        return;
+      }
       transactions = trackers || [];
       quotations = records || [];
+      loadState = "loaded";
       render();
     }
     async function deleteTransaction(id) {
-      if (!session) throw new Error("You must be logged in to delete a transaction.");
+      if (!isAdmin) throw new Error("Only active business admins can delete transactions.");
       if (!window.confirm("Remove this completed transaction permanently? The linked quotation will be kept. Transactions with payment history cannot be deleted.")) return;
       const { error } = await supabaseClient.rpc("delete_customer_tracker", { p_tracker_id:id });
       if (error) throw new Error(error.message);

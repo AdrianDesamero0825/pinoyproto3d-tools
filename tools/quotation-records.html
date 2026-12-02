@@ -174,7 +174,11 @@
     const transactionsStatus = document.getElementById("transactionsStatus");
     let records = [];
     let completedTransactions = [];
+    let recordsLoadState = "loading";
+    let recordsLoadError = "";
     let session = null;
+    let isAdmin = false;
+    let permissionRequest = 0;
     const RECORDS_PAGE_SIZE = 20;
     let recordsPage = 1;
     let hasNextPage = false;
@@ -204,12 +208,34 @@
       previousPageButton.disabled = recordsPage <= 1;
       nextPageButton.disabled = !hasNextPage;
     }
-    function setAdminState(nextSession) {
+    async function setAdminState(nextSession) {
+      const request = ++permissionRequest;
       session = nextSession;
       const loggedIn = Boolean(session);
       logoutButton.hidden = !loggedIn;
-      clearAllButton.hidden = !loggedIn;
-      adminSessionLabel.textContent = loggedIn ? `Signed in as ${session.user.email}. Manage this shared session from the homepage.` : "Sign in from the homepage to enable admin features across the website.";
+      isAdmin = false;
+      clearAllButton.hidden = true;
+      if (!loggedIn) {
+        adminSessionLabel.textContent = "Sign in from the homepage to enable admin features across the website.";
+      } else {
+        const sessionUserId = session.user.id;
+        adminSessionLabel.textContent = `Signed in as ${session.user.email}. Checking permissions...`;
+        const { data: membership, error } = await supabaseClient
+          .from("team_members")
+          .select("role, active")
+          .eq("user_id", sessionUserId)
+          .maybeSingle();
+        if (request !== permissionRequest || session?.user?.id !== sessionUserId) return;
+        if (error) {
+          adminSessionLabel.textContent = `Could not verify admin permissions: ${error.message}. Admin changes are locked.`;
+        } else {
+          isAdmin = Boolean(membership?.active && ["owner", "admin"].includes(membership.role));
+          adminSessionLabel.textContent = isAdmin
+            ? `Signed in as ${session.user.email}. Admin changes enabled.`
+            : `Signed in as ${session.user.email}. View-only access; admin changes are locked.`;
+        }
+      }
+      clearAllButton.hidden = !isAdmin;
       renderRecords();
       renderTransactions();
     }
@@ -217,7 +243,7 @@
       return `<button class="admin-button ${className || ""}" type="button" ${attributes}>${label}</button>`;
     }
     function editForm(record) {
-      if (!session) return "";
+      if (!isAdmin) return "";
       return `<form class="edit-form" data-record-id="${escapeHtml(record.id)}"><label>Project name<input name="project_name" value="${escapeHtml(record.project_name)}" required></label><label>Customer name<input name="customer_name" value="${escapeHtml(record.customer_name)}" required></label><label>Quotation date<input name="quotation_date" type="date" value="${escapeHtml(record.quotation_date)}"></label><div class="record-actions"><button class="admin-button" type="submit">Save changes</button>${adminButton("Delete quotation","danger",`data-delete-id="${escapeHtml(record.id)}"`)}</div></form>`;
     }
     async function savePdf(pdf, record) {
@@ -345,6 +371,14 @@
       return { ...record, ...data };
     }
     function renderRecords() {
+      if (recordsLoadState === "loading") {
+        recordsElement.innerHTML = `<div class="empty">Loading saved quotations...</div>`;
+        return;
+      }
+      if (recordsLoadState === "error") {
+        recordsElement.innerHTML = `<div class="empty">Saved quotations are unavailable until the data can be loaded.</div>`;
+        return;
+      }
       const query = searchInput.value.trim().toLowerCase();
       const filtered = records.filter((record) => [record.quotation_number, record.project_name, record.customer_name]
         .some((value) => String(value || "").toLowerCase().includes(query)));
@@ -359,6 +393,18 @@
       }).join("");
     }
     function renderTransactions() {
+      if (recordsLoadState === "loading") {
+        transactionsStatus.textContent = "Loading completed transactions...";
+        transactionsStatus.className = "status";
+        transactionsElement.innerHTML = `<div class="empty">Loading completed transactions...</div>`;
+        return;
+      }
+      if (recordsLoadState === "error") {
+        transactionsStatus.textContent = recordsLoadError;
+        transactionsStatus.className = "status error";
+        transactionsElement.innerHTML = `<div class="empty">Transactions are unavailable until the data can be loaded.</div>`;
+        return;
+      }
       const query = searchInput.value.trim().toLowerCase();
       const filtered = completedTransactions.filter((transaction) => [transaction.customer_name, transaction.project_name, transaction.quotation?.quotation_number]
         .some((value) => String(value || "").toLowerCase().includes(query)));
@@ -374,7 +420,7 @@
         const quotationDetails = quotation
           ? `<p>Quotation <strong>${escapeHtml(quotation.quotation_number)}</strong> · ${escapeHtml(quotation.quotation_date || "No date")} · ${money(total)}</p><div class="transaction-actions"><button class="pdf-button" type="button" data-pdf-id="${escapeHtml(quotation.id)}">Generate PDF</button></div>`
           : `<p>No linked quotation was found for this completed order.</p>`;
-        const deleteTransactionButton = session ? adminButton("Delete transaction", "danger", `data-delete-transaction-id="${escapeHtml(transaction.id)}"`) : "";
+        const deleteTransactionButton = isAdmin ? adminButton("Delete transaction", "danger", `data-delete-transaction-id="${escapeHtml(transaction.id)}"`) : "";
         return `<article class="transaction-card"><h2>${escapeHtml(transaction.project_name || "Untitled project")}</h2><div class="transaction-meta"><span>Customer: <strong>${escapeHtml(transaction.customer_name || "No customer name")}</strong></span><span>Completed: ${escapeHtml(transaction.updated_at ? new Date(transaction.updated_at).toLocaleDateString("en-PH") : "No date")}</span></div>${quotationDetails}<p>Paid: ${money(paid)} · Balance: ${money(Math.max(total - paid, 0))}</p>${deleteTransactionButton}</article>`;
       }).join("");
     }
@@ -397,6 +443,7 @@
       return ({ "Inquiry":0, "Quotation Sent":20, "Quotation sent":20, "Paid Downpayment":40, "Paid Fullpayment":55, "In production":70, "For delivery":85, "Completed":100 })[stage] ?? 0;
     }
     async function updateRecord(form) {
+      if (!isAdmin) throw new Error("Only active business admins can update quotations.");
       const recordId = form.dataset.recordId;
       const values = Object.fromEntries(new FormData(form));
       const { data, error } = await supabaseClient.rpc("update_quotation_identity", {
@@ -413,13 +460,14 @@
       await loadRecords();
     }
     async function deleteRecord(recordId) {
+      if (!isAdmin) throw new Error("Only active business admins can delete quotations.");
       if (!window.confirm("Delete this quotation permanently?")) return;
       const { error } = await supabaseClient.from("quotations").delete().eq("id", recordId);
       if (error) throw new Error(error.message);
       await loadRecords();
     }
     async function deleteTransaction(transactionId) {
-      if (!session) throw new Error("You must be logged in to delete a transaction.");
+      if (!isAdmin) throw new Error("Only active business admins can delete transactions.");
       if (!window.confirm("Remove this completed transaction permanently? The linked quotation will be kept. Transactions with payment history cannot be deleted.")) return;
       const { error } = await supabaseClient.rpc("delete_customer_tracker", { p_tracker_id: transactionId });
       if (error) throw new Error(error.message);
@@ -427,6 +475,7 @@
       transactionsStatus.textContent = "Transaction deleted.";
     }
     async function clearAllRecords() {
+      if (!isAdmin) throw new Error("Only active business admins can clear quotations.");
       if (!window.confirm("Clear all saved quotations permanently?")) return;
       const { error } = await supabaseClient.from("quotations").delete().not("id", "is", null);
       if (error) throw new Error(error.message);
@@ -434,7 +483,12 @@
     }
     async function loadRecords() {
       const requestId = ++recordsRequestId;
+      recordsLoadState = "loading";
+      recordsLoadError = "";
       statusElement.textContent = "Loading saved quotations…";
+      statusElement.className = "status";
+      renderRecords();
+      renderTransactions();
       const firstRow = (recordsPage - 1) * RECORDS_PAGE_SIZE;
       let query = supabaseClient.from("quotations")
         .select(RECORD_LIST_COLUMNS)
@@ -449,8 +503,16 @@
       const response = await query;
       if (requestId !== recordsRequestId) return;
       if (response.error) {
-        statusElement.textContent = `Could not load saved quotations: ${response.error.message}`;
+        recordsLoadState = "error";
+        recordsLoadError = `Could not load saved quotations: ${response.error.message}`;
+        records = [];
+        completedTransactions = [];
+        hasNextPage = false;
+        updatePagination();
+        statusElement.textContent = recordsLoadError;
         statusElement.className = "status error";
+        renderRecords();
+        renderTransactions();
         return;
       }
       const pageRows = response.data || [];
@@ -469,8 +531,16 @@
           .in("id", trackerIds);
         if (requestId !== recordsRequestId) return;
         if (error) {
-          statusElement.textContent = `Could not load tracker links: ${error.message}`;
+          recordsLoadState = "error";
+          recordsLoadError = `Could not load tracker links: ${error.message}`;
+          records = [];
+          completedTransactions = [];
+          hasNextPage = false;
+          updatePagination();
+          statusElement.textContent = recordsLoadError;
           statusElement.className = "status error";
+          renderRecords();
+          renderTransactions();
           return;
         }
         trackers = data || [];
@@ -487,6 +557,7 @@
               && normalizeMatch(record.project_name) === normalizeMatch(tracker.project_name))
             || null
         }));
+      recordsLoadState = "loaded";
       statusElement.textContent = `${records.length} saved quotation${records.length === 1 ? "" : "s"} on page ${recordsPage}${hasNextPage ? "; more available" : ""}.`;
       statusElement.className = "status";
       renderRecords();

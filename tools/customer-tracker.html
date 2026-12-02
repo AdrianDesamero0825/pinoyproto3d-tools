@@ -265,6 +265,9 @@
     const inquiryQueueElement = document.getElementById("inquiryQueue");
     const refreshInquiriesButton = document.getElementById("refreshInquiries");
     let trackers = [];
+    let trackerLoadStatus = "loading";
+    let trackerLoadError = "";
+    let trackerLoadWarning = "";
     let editingId = null;
     let editingModelFile = null;
     let session = null;
@@ -420,13 +423,21 @@
     });
     const projectFolder = (project) => project.trim().replace(/[^a-z0-9._ -]/gi, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "untitled-project";
     const fileName = (file) => file.name.replace(/[^\w.\- ()]/g, "_").slice(0, 150);
+    function setTrackerLoadError(message) {
+      trackerLoadStatus = "error";
+      trackerLoadError = message;
+      renderTrackers();
+    }
     async function loadTrackers() {
+      trackerLoadStatus = "loading";
+      trackerLoadError = "";
+      trackerLoadWarning = "";
+      renderTrackers();
       await detectFullModel();
       const { data, error } = await supabaseClient.from("customer_trackers").select("*").order("target_date", { ascending:true, nullsFirst:false }).order("created_at", { ascending:false });
       if (error) {
         trackers = [];
-        statusElement.textContent = `Could not load customer trackers: ${error.message}`;
-        statusElement.className = "status error";
+        setTrackerLoadError(`Could not load customer trackers: ${error.message}`);
         return false;
       }
       paymentLedgerAvailable = false;
@@ -460,8 +471,8 @@
           .in("entity_id", data.map((row) => row.id))
           .order("changed_at", { ascending:false });
         if (auditError) {
-          statusElement.textContent = `Could not load tracker history: ${auditError.message}`;
-          statusElement.className = "status error";
+          trackers = [];
+          setTrackerLoadError(`Could not load tracker history: ${auditError.message}`);
           return false;
         }
         auditEventsByTracker = (auditEvents || []).reduce((events, event) => {
@@ -474,10 +485,11 @@
       const { data: quotations, error: quotationError } = await supabaseClient
         .from("quotations")
         .select("*")
-        .order("quotation_date", { ascending:false });
+        .order("created_at", { ascending:false })
+        .order("revision_number", { ascending:false });
       if (quotationError) {
-        statusElement.textContent = `Could not load linked quotations: ${quotationError.message}`;
-        statusElement.className = "status error";
+        trackers = [];
+        setTrackerLoadError(`Could not load linked quotations: ${quotationError.message}`);
         return false;
       }
       const latestQuotation = new Map();
@@ -495,8 +507,7 @@
           .from(STORAGE_BUCKET)
           .createSignedUrl(row.model_file_path, 3600);
         if (signedFileError) {
-          statusElement.textContent = `Could not prepare a secure model-file link: ${signedFileError.message}`;
-          statusElement.className = "status error";
+          trackerLoadWarning = `Could not prepare a secure model-file link: ${signedFileError.message}`;
           return;
         }
         signedFileUrls.set(row.model_file_path, signedFile.signedUrl);
@@ -511,6 +522,7 @@
           quotation: latestQuotation.get(row.id) || latestQuotationByMatch.get(matchKey) || null
         });
       });
+      trackerLoadStatus = "loaded";
       if (loadedCustomerInquiries.length) renderCustomerInquiries(loadedCustomerInquiries, inquirySignedFiles);
       return true;
     }
@@ -612,7 +624,7 @@
       const fullyPaid = quotedAmount > 0 && paidAmount >= quotedAmount;
       const currentStage = trackers.find((tracker) => tracker.id === editingId)?.stage;
       const allowedStages = {
-        "Inquiry": true,
+        "Inquiry": !editingId || currentStage === "Inquiry",
         "Quotation Sent": quotedAmount > 0 || currentStage === "Quotation Sent",
         "Paid Downpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment"].includes(currentStage),
         "Paid Fullpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage),
@@ -714,10 +726,22 @@
       updatePaymentControls();
     }
     function renderTrackers() {
+      if (trackerLoadStatus === "loading") {
+        statusElement.textContent = "Loading customer trackers...";
+        statusElement.className = "status";
+        trackersElement.innerHTML = "";
+        return;
+      }
+      if (trackerLoadStatus === "error") {
+        statusElement.textContent = trackerLoadError;
+        statusElement.className = "status error";
+        trackersElement.innerHTML = `<div class="empty">Customer projects are unavailable until the data can be loaded.</div>`;
+        return;
+      }
       const query = searchInput.value.trim().toLowerCase();
       const filtered = trackers.filter((tracker) => `${tracker.customer} ${tracker.contact} ${tracker.project} ${tracker.notes}`.toLowerCase().includes(query));
-      statusElement.textContent = `${trackers.length} customer project${trackers.length === 1 ? "" : "s"} saved`;
-      statusElement.className = "status";
+      statusElement.textContent = trackerLoadWarning || `${trackers.length} customer project${trackers.length === 1 ? "" : "s"} saved`;
+      statusElement.className = trackerLoadWarning ? "status error" : "status";
       if (!filtered.length) {
         trackersElement.innerHTML = `<div class="empty">${trackers.length ? "No trackers match your search." : "No customer trackers yet."}</div>`;
         return;
@@ -1216,6 +1240,10 @@
       const fullyPaid = quotedAmount > 0 && paidAmount >= quotedAmount;
       const currentStage = trackers.find((tracker) => tracker.id === editingId)?.stage;
       const changingStage = stage !== currentStage;
+      if (changingStage && stage === "Inquiry" && currentStage !== "Inquiry") {
+        setDriveStatus("A customer tracker cannot be moved back to Inquiry.", "error");
+        return;
+      }
       if (changingStage && stage === "Quotation Sent" && !quotedAmount) {
         setDriveStatus("Save a quotation before moving this tracker to Quotation Sent.", "error");
         return;
