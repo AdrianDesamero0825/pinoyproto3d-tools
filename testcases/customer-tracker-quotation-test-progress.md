@@ -1,8 +1,8 @@
 # Customer Tracker + Quotation Test Progress
 
-**Updated:** 2026-12-03 02:31 (+08:00)
+**Updated:** 2026-12-04
 **Source suite:** [customer-tracker-quotation-agent-test-cases.md](./customer-tracker-quotation-agent-test-cases.md)
-**Overall:** Incomplete. The source suite contains 143 manual cases after adding INQ-010; no complete case-by-case pass count is available. Partial checks below are not full-case passes.
+**Overall:** Incomplete. The source suite contains 149 manual cases after adding the inquiry and workflow cases; no complete case-by-case pass count is available. Partial checks below are not full-case passes.
 
 ## Environment and safety
 
@@ -21,6 +21,42 @@
 - **QA fixture integrity:** Tracker stage `Completed`; quoted amount `250.25`; paid amount `250.25`; six ledger entries net to `250.25`; two quotations; item totals match stored totals.
 - **Code checks:** Inline JavaScript parsing passed for the updated tracker and transaction pages. `git diff --check` passed for those files.
 
+### Inline quotation editor checks (2026-12-03)
+
+- **Repository verified:** A local browser run with a mocked Supabase client edited a line price, added a line, and saved one pending revision; the revised total was passed to `create_quotation_workflow`, the agreed total stayed unchanged, and no payment RPC was called.
+- **Repository verified:** Invalid fractional quantity was rejected without another workflow call; a PHP 0.29 unit price saved correctly. At a 320 px viewport the page did not overflow horizontally, while the quote table remained horizontally scrollable.
+- These were isolated UI checks, not a full TRK-018 pass. No production data was read or changed, and no migration or deployment was performed.
+
+### Customer Tracker workflow views (2026-12-04)
+
+- **Repository verified:** An isolated Playwright run with a mocked Supabase client switched Board/Table/Inquiry/Archived views, applied stage and inquiry filters, opened the consolidated details, added and completed production tasks, saved delivery details, and archived/restored a tracker with payment history.
+- **Repository verified:** The mock retained its one payment and one quotation through checklist, delivery, archive, and restore actions. The Inquiries view hid the project workspace; at a 320 px viewport the document had no horizontal overflow; no browser JavaScript errors occurred.
+- **Repository verified:** With the workflow columns absent in a separate mock, the active board still rendered while Archived, delivery editing, and checklist editing were disabled with an explicit migration notice.
+- These are UI-only checks. The new migration was not applied; PostgreSQL constraints, RLS enforcement, multi-user concurrency, and production behavior remain unverified. No production data was read or changed.
+
+### Inquiry count badge (2026-12-04)
+
+- **Repository verified:** Focused helper checks confirmed zero hides the badge; `new` and `reviewing` inquiries count as open while `closed` inquiries do not; singular/plural labels, the `99+` cap, an explicit error marker, and clearing the badge when access is unavailable work as intended.
+- Inline JavaScript parsing and `git diff --check` passed. This was not a live Supabase or full browser layout test.
+
+### Stage buttons and contextual fields (2026-12-04)
+
+- **Repository verified:** Stage helper checks confirmed payment details appear for payment stages, delivery fields for delivery/completed, and the model-file field for production and later; manual payment tools remain available during edits, and unavailable delivery fields show a migration notice.
+- The local preview rendered all seven stage buttons and the default Inquiry guidance with contextual panels hidden. At 320 px, the stage group and form had no horizontal overflow. No payment or stage update was saved; live progression remains unverified.
+
+### Stage icons and Inquiry-to-Completed lifecycle (2026-12-04)
+
+- **Repository verified:** All seven stage controls rendered an SVG icon with a visible label and accessible name, with 44 px touch targets. The selected/disabled states and keyboard focus indicator worked; there was no horizontal overflow at 320 px.
+- **Repository verified:** An isolated browser run with a mocked Supabase client moved a tracker from Inquiry through Quotation Sent, Paid Downpayment (₱40), Paid Fullpayment (₱60), In production, For delivery, and Completed. It ended at 100% progress with two mock ledger entries, zero balance, an unchanged ₱100 quote, and saved delivery details. No browser JavaScript errors occurred.
+- The fixture started with an accepted mock quotation. The run did not touch production and verifies UI flow only; it did not test inquiry submission/queue transfer, live database/RLS behavior, storage, or the unapplied migration.
+
+### Separate production status (2026-12-04)
+
+- **Repository verified:** A mocked browser run kept `Paid Downpayment` and `Paid Fullpayment` independent from `In production` and `Completed`. It confirmed that a fully paid tracker still cannot move to `For delivery` while production is `In production`, then completed the production, delivery, and completion steps with two mock ledger entries and saved delivery details.
+- **Repository verified:** With the production-status column simulated as unavailable and absent from the mock row, the legacy `In production` stage and filter remained visible; the production-status control was disabled with a migration notice. Archiving/restoring the fixture preserved the stage and payment history.
+- During rendered verification, the legacy stage button was still visible despite its `hidden` attribute because the component CSS overrode the browser default. Added an explicit hidden-state style and reran the flow; six current-stage controls rendered at 44 px, with no horizontal overflow at 320 px or browser JavaScript errors.
+- These isolated checks used only mocked data. No production data was read or changed; the migrations remain unapplied and live schema/RLS behavior is not verified.
+
 ### Reported by the prior test handoff; not re-run in this update
 
 These are evidence of individual checks, not certification of every assertion in each case:
@@ -38,13 +74,13 @@ The prior handoff says 18 case IDs were exercised, but does not name all 18. Unn
 
 - **Access and roles (AUTH-001–008, PAY-011–013):** Need signed-out, viewer, operator, inactive-member, and nonmember test accounts. Direct unauthorized mutation and session-expiry checks remain untested.
 - **Inquiry workflows (INQ-001–010):** Transfer retries, ambiguity, invalid input, file limits/access, and delete interactions need isolated synthetic fixtures and safe storage tests.
-- **Tracker CRUD and lifecycle (TRK-001–014, STG-001–020):** Only selected UI checks were performed. Create/edit boundaries, rename collisions/atomicity, stale edits, full stage paths, and database-level regression checks remain incomplete.
+- **Tracker CRUD and lifecycle (TRK-001–014, STG-001–020):** One isolated Inquiry-to-Completed UI path passed. Create/edit boundaries, rename collisions/atomicity, stale edits, other stage edge cases, and database-level regression checks remain incomplete.
 - **Quotation validation and export (QUO-001–016):** Full quantity/price boundaries, tampered-total rejection, workflow rollback, PDF/image behavior, and keyboard-only operation remain incomplete. Tampered totals were not submitted to production because a missing server check could persist inconsistent data.
 - **Customer change/cancellation (CHG-001–014):** Acceptance, decline, pause, cancellation, scope changes, and reopen paths need product behavior confirmation and safe staging fixtures.
 - **Payments and ledger (PAY-001–022):** Role restrictions, idempotency/retry, direct table mutation, mismatch reconciliation, concurrency, and quote/payment races remain untested. Existing QA ledger entries are permanent.
 - **Identity/history (INT-001–013):** Rename, normalization, duplicate-project, shared-project, audit completeness, and full deletion/orphan checks remain incomplete.
 - **Reliability (REL-001–014):** Concurrent sessions, network loss around commit, storage failures, signed-link expiry, and partial-failure recovery require staging and fault-injection controls.
-- **Accessibility/regression (UX-002–010):** Keyboard/screen-reader behavior, destructive dialogs, history clarity, PDF matching, and artifact leakage checks remain incomplete.
+- **Accessibility/regression (UX-002–010):** Full keyboard/screen-reader workflows, destructive dialogs, history clarity, PDF matching, and artifact leakage checks remain incomplete; only stage-button labels and focus visibility were checked here.
 
 INQ-010 is a new case and is **not yet verified**. It covers admin-only deletion, confirmation cancellation, private attachment cleanup/retry, preservation of linked tracker data, and explicit handling of partial failures.
 

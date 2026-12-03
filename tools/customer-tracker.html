@@ -26,6 +26,7 @@
     .intro { margin:0; color:var(--muted); }
     .date-note { color:var(--muted); font-size:12px; text-align:right; }
     .workspace { display:grid; grid-template-columns:minmax(280px,340px) minmax(0,1fr); gap:18px; align-items:start; }
+    .workspace[hidden] { display:none; }
     .panel,.tracker-card { border:1px solid var(--line); border-radius:var(--radius-card); background:var(--color-panel-translucent); }
     .panel { padding:18px; }
     .auth-panel { margin-bottom:18px; }
@@ -69,6 +70,20 @@
     .payment-summary strong { color:var(--ink); }
     .payment-entry-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
     .payment-entry-grid label:last-of-type { grid-column:1/-1; }
+    .stage-picker { min-width:0; margin:0; padding:0; border:0; }
+    .stage-picker legend { margin-bottom:6px; color:#dbe5ef; font-size:12px; font-weight:700; }
+    .stage-choice-list { display:flex; flex-wrap:wrap; gap:6px; }
+    .stage-choice { display:inline-flex; min-height:44px; padding:6px 9px; gap:6px; justify-content:center; align-items:center; border:1px solid var(--line); border-radius:999px; color:#dbe5ef; background:#263444; font-size:11px; line-height:1.2; white-space:nowrap; }
+    .stage-choice[hidden] { display:none; }
+    .stage-choice svg { width:16px; height:16px; flex:0 0 auto; }
+    .stage-choice[aria-pressed="true"] { border-color:var(--orange); color:#fff; background:var(--orange); animation:selection-settle 240ms ease-out; }
+    .stage-choice:focus-visible { outline:2px solid #ffb37a; outline-offset:2px; }
+    .stage-detail-note { margin:0; color:var(--muted); font-size:12px; }
+    .stage-detail-panel { display:grid; gap:10px; padding:12px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.025); }
+    .stage-detail-panel[hidden] { display:none; }
+    .production-status-badge { display:inline-block; max-width:150px; padding:3px 7px; border:1px solid var(--line); border-radius:99px; color:var(--muted); background:rgba(255,255,255,.035); font-size:10px; font-weight:700; line-height:1.25; text-align:right; overflow-wrap:anywhere; }
+    .tracker-status-stack { display:grid; justify-items:end; gap:4px; }
+    #modelFileField[hidden] { display:none; }
     .payment-history { display:grid; gap:7px; margin-top:12px; }
     .payment-entry-row { display:grid; grid-template-columns:1fr auto; gap:3px 12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:12px; }
     .payment-entry-row:last-child { border-bottom:0; }
@@ -85,9 +100,31 @@
     .tracker-toolbar { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px; }
     .tracker-toolbar h2 { margin:0; font-size:18px; }
     .tracker-toolbar input { max-width:280px; }
+    .tracker-view-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+    .tracker-view-tab { display:inline-flex; align-items:center; gap:7px; }
+    .tracker-view-tab[aria-pressed="true"] { background:var(--orange); animation:selection-settle 240ms ease-out; }
+    .tracker-view-tab:focus-visible { outline:2px solid #ffb37a; outline-offset:3px; }
+    .inquiry-count-badge { display:inline-flex; min-width:21px; height:21px; padding:0 6px; justify-content:center; align-items:center; border-radius:999px; color:#fff; background:#b64336; font-size:11px; font-weight:900; line-height:1; }
+    .inquiry-count-badge[hidden] { display:none; }
+    .inquiry-count-badge.is-error { background:#7e2e2e; }
+    .tracker-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .tracker-view-note { margin:0 0 18px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .tracker-filters { display:grid; grid-template-columns:minmax(160px,1.4fr) repeat(3,minmax(125px,1fr)); gap:8px; margin-bottom:12px; }
+    .tracker-filters input,.tracker-filters select { min-width:0; }
+    .inquiry-filters { grid-template-columns:minmax(0,1fr) minmax(160px,.4fr); }
     .status { min-height:22px; margin:0 0 12px; color:var(--muted); }
     .status.error { color:var(--red); }
     .trackers { display:grid; gap:12px; }
+    .tracker-table-scroll { overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-card); }
+    .tracker-table { width:100%; min-width:820px; border-collapse:collapse; background:rgba(13,22,32,.38); font-size:12px; }
+    .tracker-table caption { padding:10px 12px; color:var(--muted); text-align:left; }
+    .tracker-table th,.tracker-table td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    .tracker-table th { color:var(--muted); font-size:11px; white-space:nowrap; }
+    .tracker-table tr:last-child td { border-bottom:0; }
+    .tracker-table td strong { display:block; color:var(--ink); }
+    .tracker-table .table-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:175px; }
+    .tracker-table .table-actions button { padding:6px 8px; font-size:11px; }
+    .tracker-table-scroll:focus-visible { outline:2px solid rgba(255,114,0,.7); outline-offset:3px; }
     .stage-group { display:grid; gap:9px; }
     .stage-group + .stage-group { margin-top:18px; }
     .stage-header { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:8px 2px; border-bottom:1px solid var(--line); }
@@ -138,9 +175,32 @@
     .quote-item-table th { color:var(--muted); font-size:11px; }
     .quote-item-table .quote-number { text-align:right; white-space:nowrap; }
     .quote-item-table tfoot td { color:var(--ink); font-weight:800; }
+    .quote-item-table.is-editing { min-width:860px; }
+    .quote-item-table input { min-width:88px; width:100%; padding:6px; }
+    .quote-item-table input[data-quote-field="qty"],.quote-item-table input[data-quote-field="price"] { min-width:72px; }
+    .quote-edit-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .quote-items-scroll:focus-visible { outline:2px solid rgba(255,114,0,.7); outline-offset:3px; }
     .quote-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .tracker-actions { display:flex; gap:8px; margin-top:14px; }
+    .tracker-workflow-section { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.025); }
+    .tracker-workflow-section h4 { margin:0 0 6px; color:var(--ink); font-size:13px; }
+    .tracker-workflow-section p { margin:0; color:var(--muted); font-size:12px; }
+    .tracker-workflow-section progress { margin-top:8px; }
+    .activity-list { display:grid; gap:5px; margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:12px; }
+    .production-checklist { display:grid; gap:7px; margin:10px 0 0; padding:0; list-style:none; }
+    .production-checklist li { display:flex; gap:8px; align-items:center; }
+    .production-checklist input[type="checkbox"] { width:18px; height:18px; margin:0; accent-color:var(--orange); }
+    .production-checklist label { display:flex; flex:1; grid-template-columns:none; gap:8px; align-items:center; font-size:12px; font-weight:500; }
+    .production-checklist .task-complete { color:var(--muted); text-decoration:line-through; }
+    .production-checklist button { padding:5px 8px; font-size:11px; }
+    .checklist-add-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:10px; }
+    .checklist-add-form button { padding:8px 10px; }
+    .archive-dialog { width:min(520px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow-y:auto; padding:22px; border:1px solid var(--line); border-radius:var(--radius-card); color:var(--ink); background:var(--color-panel); }
+    .archive-dialog::backdrop { background:rgba(0,0,0,.68); }
+    .archive-dialog h2 { margin:0 0 8px; font-size:18px; }
+    .archive-dialog p { margin:0 0 14px; color:var(--muted); font-size:12px; }
+    .archive-dialog form { gap:12px; }
+    .archive-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
     .empty { padding:32px 18px; border:1px dashed var(--line); border-radius:var(--radius-card); color:var(--muted); text-align:center; }
     @media (max-width:900px) { .workspace { grid-template-columns:1fr; } .panel { max-width:none; } }
     @media (max-width:700px) {
@@ -157,7 +217,10 @@
       .date-note { margin-top:10px; text-align:left; }
       .tracker-toolbar { display:block; }
       .tracker-toolbar input { max-width:none; margin-top:10px; }
+      .tracker-filters { grid-template-columns:1fr 1fr; }
+      .checklist-add-form { grid-template-columns:1fr; }
     }
+    @media (prefers-reduced-motion:reduce) { .tracker-view-tab[aria-pressed="true"] { animation:none; } }
     @media (min-width: 701px) { .app { grid-template-columns:var(--layout-sidebar-width) minmax(0,1fr); } .app > nav { grid-column:1; width:var(--layout-sidebar-width); } .app > main { grid-column:2; } .brand-subtitle { margin:0 8px 8px; color:var(--muted); font-size:12px; } }
     @media (max-width: 700px) { .brand-subtitle { display:none; } }
   </style>
@@ -183,43 +246,99 @@
     <main>
       <div class="page-heading"><div><h1>Customer Tracker</h1><p class="intro">Track every customer project from inquiry to completion.</p></div><div class="date-note">Saved in Supabase</div></div>
       <section class="panel auth-panel" aria-label="Admin session"><h2>Admin access</h2><p class="admin-timeout-note" id="adminSessionLabel">Checking shared admin session…</p><button class="secondary" id="logoutButton" type="button" hidden>Log out</button></section>
+      <section aria-label="Customer Tracker views">
+        <div class="tracker-view-tabs" role="group" aria-label="Choose a Customer Tracker view">
+          <button class="tracker-view-tab" type="button" data-tracker-view="board" aria-pressed="true">Board</button>
+          <button class="tracker-view-tab secondary" type="button" data-tracker-view="table" aria-pressed="false">Table</button>
+          <button class="tracker-view-tab secondary" id="inquiriesViewButton" type="button" data-tracker-view="inquiries" aria-label="Inquiries" aria-pressed="false" disabled>Inquiries<span class="inquiry-count-badge" id="inquiryCountBadge" aria-hidden="true" hidden></span></button>
+          <button class="tracker-view-tab secondary" id="archivedViewButton" type="button" data-tracker-view="archived" aria-pressed="false" disabled>Archived</button>
+        </div>
+        <span class="tracker-sr-only" id="inquiryCountAnnouncement" aria-live="polite" aria-atomic="true"></span>
+        <p class="tracker-view-note" id="trackerWorkflowNote" role="status"></p>
+      </section>
       <section class="panel inquiry-queue-panel" id="inquiryQueuePanel" aria-label="Customer inquiry queue" hidden>
         <div class="tracker-toolbar"><h2>Customer inquiries</h2><button class="secondary" id="refreshInquiries" type="button">Refresh</button></div>
+        <div class="tracker-filters inquiry-filters">
+          <input id="inquirySearchInput" type="search" placeholder="Search inquiries" aria-label="Search customer inquiries">
+          <select id="inquiryStatusFilter" aria-label="Filter inquiries by status"><option value="">All statuses</option><option value="new">New</option><option value="reviewing">Reviewing</option><option value="closed">Closed</option></select>
+        </div>
         <p class="status" id="inquiryQueueStatus" aria-live="polite"></p>
         <div class="inquiry-queue" id="inquiryQueue" tabindex="0" aria-label="Scrollable customer inquiry list"></div>
       </section>
-      <div class="workspace">
+      <div class="workspace" id="trackerWorkspace">
         <section class="panel" id="trackerEditor" aria-label="Add customer tracker">
           <h2 id="formTitle">Add customer progress</h2>
           <form id="trackerForm">
             <label>Customer name<input id="customerInput" required placeholder="e.g. Adrian Santos"></label>
             <label>Customer contact<input id="customerContactInput" maxlength="160" placeholder="Email or phone for reply"></label>
             <label>Project name<input id="projectInput" required placeholder="e.g. Custom keychains"></label>
-            <label>Current stage<select id="stageInput"><option>Inquiry</option><option>Quotation Sent</option><option>Paid Downpayment</option><option>Paid Fullpayment</option><option>In production</option><option>For delivery</option><option>Completed</option></select></label>
-            <label>New payment or adjustment<input id="paymentAmountInput" type="number" min="0.01" step="0.01" placeholder="Save this tracker and quotation first"><span class="drive-help">Each entry is stored separately. Saving tracker details does not record a payment.</span></label>
-            <div class="payment-entry-grid">
-              <label>Record type<select id="paymentTypeInput"><option value="payment">Payment received</option><option value="refund" data-admin-only>Refund</option><option value="adjustment_increase" data-admin-only>Adjustment increase</option><option value="adjustment_decrease" data-admin-only>Adjustment decrease</option></select></label>
-              <label>Payment date<input id="paymentDateInput" type="date"></label>
-              <label>Method<select id="paymentMethodInput"><option value="">Not specified</option><option>Cash</option><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Other</option></select></label>
-              <label>Reference<input id="paymentReferenceInput" maxlength="120" placeholder="Optional receipt or reference number"></label>
-              <label>Reason or payment note<textarea id="paymentNotesInput" maxlength="500" placeholder="Required for refunds and adjustments"></textarea></label>
-            </div>
-            <div class="payment-summary"><div>Quoted amount: <strong id="quotedAmountLabel">No linked quotation</strong></div><div>Paid to date: <strong id="paidAmountLabel">₱0.00</strong></div><div>Balance: <strong id="balanceLabel">—</strong></div></div>
-            <div class="drive-actions"><button class="secondary" id="recordPaymentButton" type="button" disabled>Record payment</button><span class="drive-status" id="paymentStatus" aria-live="polite"></span></div>
+            <fieldset class="stage-picker">
+              <legend>Current stage</legend>
+              <select id="stageInput" aria-hidden="true" tabindex="-1" hidden><option>Inquiry</option><option>Quotation Sent</option><option>Paid Downpayment</option><option>Paid Fullpayment</option><option data-legacy-production-stage>In production</option><option>For delivery</option><option>Completed</option></select>
+              <div class="stage-choice-list" id="stageChoiceButtons" role="group" aria-label="Choose current stage" aria-describedby="stageGuidance">
+                <button class="stage-choice" type="button" data-stage-choice="Inquiry" aria-label="Inquiry" title="Inquiry" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2 1.2-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Inquiry</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="Quotation Sent" aria-label="Quotation Sent" title="Quotation Sent" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/></svg><span>Quote sent</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="Paid Downpayment" aria-label="Paid Downpayment" title="Paid Downpayment" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 14l3 3 3-3"/></svg><span>Downpayment</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="Paid Fullpayment" aria-label="Paid Fullpayment" title="Paid Fullpayment" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg><span>Full payment</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="In production" aria-label="In production" title="In production" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10v5H7zM5 8h14v9H5zM8 17v4h8v-4"/><path d="M8 12h.01M16 12h.01"/></svg><span>Production</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="For delivery" aria-label="For delivery" title="For delivery" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg><span>For delivery</span></button>
+                <button class="stage-choice" type="button" data-stage-choice="Completed" aria-label="Completed" title="Completed" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/></svg><span>Completed</span></button>
+              </div>
+            </fieldset>
+            <p class="stage-detail-note" id="stageGuidance" aria-live="polite"></p>
+            <button class="secondary" id="paymentDetailsToggle" type="button" hidden>Show payment tools</button>
+            <section class="stage-detail-panel" id="paymentDetailsPanel" aria-label="Payment details" hidden>
+              <label>Amount received<input id="paymentAmountInput" type="number" min="0.01" step="0.01" placeholder="Save this tracker and quotation first"><span class="drive-help">Record only actual payments. Change quotation amounts in the quotation table below.</span></label>
+              <div class="payment-entry-grid">
+                <label>Payment date<input id="paymentDateInput" type="date"></label>
+                <label>Method<select id="paymentMethodInput"><option value="">Not specified</option><option>Cash</option><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Other</option></select></label>
+                <label>Reference<input id="paymentReferenceInput" maxlength="120" placeholder="Optional receipt or reference number"></label>
+                <label>Payment note or refund reason<textarea id="paymentNotesInput" maxlength="500" placeholder="Optional for payments; required for refunds"></textarea></label>
+              </div>
+              <div class="payment-summary"><div>Quoted amount: <strong id="quotedAmountLabel">No linked quotation</strong></div><div>Paid to date: <strong id="paidAmountLabel">₱0.00</strong></div><div>Balance: <strong id="balanceLabel">—</strong></div></div>
+              <div class="drive-actions"><button class="secondary" id="recordPaymentButton" type="button" disabled>Record payment</button><button class="secondary" id="recordRefundButton" type="button" hidden disabled>Record refund</button><span class="drive-status" id="paymentStatus" aria-live="polite"></span></div>
+            </section>
+            <section class="stage-detail-panel" id="productionStatusPanel" aria-label="Production status" hidden>
+              <label>Production status<select id="productionStatusInput"><option>Pending</option><option>In production</option><option>Completed</option></select></label>
+              <p class="drive-help" id="productionStatusHelp"></p>
+            </section>
             <label>Progress based on stage <span id="progressLabel">0%</span><progress id="progressInput" max="100" value="0"></progress></label>
             <label>Target date<input id="dateInput" type="date"></label>
-            <label>Model File<input id="modelFileInput" type="file" aria-describedby="driveHelp"><span class="drive-help" id="driveHelp">The file is uploaded to Supabase Storage inside a folder named after this project.</span><span class="model-file-link" id="modelFileLink"></span></label>
+            <section class="stage-detail-panel" id="deliveryDetailsPanel" aria-label="Delivery details" hidden>
+              <label>Delivery method<select id="deliveryMethodInput"><option value="">Not arranged</option><option>Customer pickup</option><option>J&amp;T Express</option><option>Lalamove</option><option>Other courier</option></select></label>
+              <label>Delivery / waybill reference<input id="deliveryReferenceInput" maxlength="160" placeholder="Optional tracking or pickup reference"></label>
+            </section>
+            <label id="modelFileField" hidden>Model File<input id="modelFileInput" type="file" aria-describedby="driveHelp"><span class="drive-help" id="driveHelp">The file is uploaded to Supabase Storage inside a folder named after this project.</span><span class="model-file-link" id="modelFileLink"></span></label>
             <div class="drive-actions"><span class="drive-status" id="driveStatus" aria-live="polite"></span></div>
             <label>Notes<textarea id="notesInput" placeholder="Add updates, reminders, or next steps"></textarea></label>
             <div class="form-actions"><button id="saveButton" type="submit">Add tracker</button><button class="secondary" id="cancelButton" type="button" hidden>Cancel</button></div>
           </form>
         </section>
         <section aria-label="Customer progress trackers">
-          <div class="tracker-toolbar"><h2>Customer projects</h2><input id="searchInput" type="search" placeholder="Search customers or projects" aria-label="Search trackers"></div>
+          <div class="tracker-toolbar"><h2>Customer projects</h2></div>
+          <div class="tracker-filters" aria-label="Project filters">
+            <input id="searchInput" type="search" placeholder="Search customers or projects" aria-label="Search trackers">
+            <select id="stageFilter" aria-label="Filter projects by stage"><option value="">All stages</option><option>Inquiry</option><option>Quotation Sent</option><option>Paid Downpayment</option><option>Paid Fullpayment</option><option data-legacy-production-stage hidden>In production</option><option>For delivery</option><option>Completed</option></select>
+            <select id="dueFilter" aria-label="Filter projects by target date"><option value="">Any target date</option><option value="overdue">Overdue</option><option value="upcoming">Due in 7 days</option><option value="no-date">No target date</option></select>
+            <select id="balanceFilter" aria-label="Filter projects by balance"><option value="">Any balance</option><option value="outstanding">Balance remaining</option><option value="settled">Fully paid</option><option value="unquoted">No quotation</option></select>
+          </div>
           <p class="status" id="status" aria-live="polite"></p>
           <div class="trackers" id="trackers"></div>
         </section>
       </div>
+      <dialog class="archive-dialog" id="archiveDialog" aria-labelledby="archiveDialogTitle">
+        <form id="archiveForm">
+          <h2 id="archiveDialogTitle">Archive customer project</h2>
+          <p>Archiving hides this project from active views. Its quotation, payments, inquiry links, and activity history remain intact.</p>
+          <label>Reason
+            <select id="archiveReasonCategory" required>
+              <option value="" disabled selected>Choose a reason</option><option value="Test data">Test data</option><option value="Cancelled">Cancelled</option><option value="Duplicate">Duplicate</option><option value="Other">Other</option>
+            </select>
+          </label>
+          <label>Details<textarea id="archiveReasonDetails" maxlength="450" required placeholder="Add a short explanation"></textarea></label>
+          <div class="archive-dialog-actions"><button class="secondary" id="cancelArchiveButton" type="button">Keep active</button><button class="danger" id="confirmArchiveButton" type="submit">Archive project</button></div>
+        </form>
+      </dialog>
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -236,47 +355,83 @@
     const STORAGE_BUCKET = "customer-model-files";
     const STAGE_PROGRESS = { "Inquiry":0, "Quotation Sent":20, "Paid Downpayment":40, "Paid Fullpayment":55, "In production":70, "For delivery":85, "Completed":100 };
     const STAGE_ORDER = ["Inquiry", "Quotation Sent", "Paid Downpayment", "Paid Fullpayment", "In production", "For delivery", "Completed"];
+    const PRODUCTION_STATUSES = ["Pending", "In production", "Completed"];
     const LEGACY_STAGE_MAP = { "Quotation sent":"Quotation Sent", "Awaiting payment":"Quotation Sent" };
     const form = document.getElementById("trackerForm");
     const customerInput = document.getElementById("customerInput");
     const customerContactInput = document.getElementById("customerContactInput");
     const projectInput = document.getElementById("projectInput");
     const stageInput = document.getElementById("stageInput");
+    const stageChoiceButtons = [...document.querySelectorAll("[data-stage-choice]")];
+    const stageGuidance = document.getElementById("stageGuidance");
+    const paymentDetailsToggle = document.getElementById("paymentDetailsToggle");
+    const paymentDetailsPanel = document.getElementById("paymentDetailsPanel");
+    const productionStatusPanel = document.getElementById("productionStatusPanel");
+    const productionStatusInput = document.getElementById("productionStatusInput");
+    const productionStatusHelp = document.getElementById("productionStatusHelp");
+    const deliveryDetailsPanel = document.getElementById("deliveryDetailsPanel");
+    const modelFileField = document.getElementById("modelFileField");
     const progressInput = document.getElementById("progressInput");
     const progressLabel = document.getElementById("progressLabel");
     const dateInput = document.getElementById("dateInput");
+    const deliveryMethodInput = document.getElementById("deliveryMethodInput");
+    const deliveryReferenceInput = document.getElementById("deliveryReferenceInput");
     const modelFileInput = document.getElementById("modelFileInput");
     const modelFileLink = document.getElementById("modelFileLink");
     const driveStatus = document.getElementById("driveStatus");
     const notesInput = document.getElementById("notesInput");
     const paymentAmountInput = document.getElementById("paymentAmountInput");
-    const paymentTypeInput = document.getElementById("paymentTypeInput");
     const paymentDateInput = document.getElementById("paymentDateInput");
     const paymentMethodInput = document.getElementById("paymentMethodInput");
     const paymentReferenceInput = document.getElementById("paymentReferenceInput");
     const paymentNotesInput = document.getElementById("paymentNotesInput");
     const paymentStatus = document.getElementById("paymentStatus");
     const recordPaymentButton = document.getElementById("recordPaymentButton");
+    const recordRefundButton = document.getElementById("recordRefundButton");
     const quotedAmountLabel = document.getElementById("quotedAmountLabel");
     const paidAmountLabel = document.getElementById("paidAmountLabel");
     const balanceLabel = document.getElementById("balanceLabel");
     const trackersElement = document.getElementById("trackers");
     const searchInput = document.getElementById("searchInput");
+    const stageFilter = document.getElementById("stageFilter");
+    const dueFilter = document.getElementById("dueFilter");
+    const balanceFilter = document.getElementById("balanceFilter");
     const statusElement = document.getElementById("status");
     const formTitle = document.getElementById("formTitle");
     const saveButton = document.getElementById("saveButton");
     const cancelButton = document.getElementById("cancelButton");
     const trackerEditor = document.getElementById("trackerEditor");
+    const trackerWorkspace = document.getElementById("trackerWorkspace");
+    const trackerViewButtons = [...document.querySelectorAll("[data-tracker-view]")];
+    const trackerWorkflowNote = document.getElementById("trackerWorkflowNote");
+    const archivedViewButton = document.getElementById("archivedViewButton");
+    const archiveDialog = document.getElementById("archiveDialog");
+    const archiveForm = document.getElementById("archiveForm");
+    const archiveReasonCategory = document.getElementById("archiveReasonCategory");
+    const archiveReasonDetails = document.getElementById("archiveReasonDetails");
+    const cancelArchiveButton = document.getElementById("cancelArchiveButton");
+    const confirmArchiveButton = document.getElementById("confirmArchiveButton");
     const adminSessionLabel = document.getElementById("adminSessionLabel");
     const logoutButton = document.getElementById("logoutButton");
+    const inquiriesViewButton = document.getElementById("inquiriesViewButton");
+    const inquiryCountBadge = document.getElementById("inquiryCountBadge");
+    const inquiryCountAnnouncement = document.getElementById("inquiryCountAnnouncement");
     const inquiryQueuePanel = document.getElementById("inquiryQueuePanel");
     const inquiryQueueStatus = document.getElementById("inquiryQueueStatus");
     const inquiryQueueElement = document.getElementById("inquiryQueue");
     const refreshInquiriesButton = document.getElementById("refreshInquiries");
+    const inquirySearchInput = document.getElementById("inquirySearchInput");
+    const inquiryStatusFilter = document.getElementById("inquiryStatusFilter");
     let trackers = [];
     let trackerLoadStatus = "loading";
     let trackerLoadError = "";
     let trackerLoadWarning = "";
+    let workflowFieldsAvailable = false;
+    let workflowFieldsError = "";
+    let productionStatusAvailable = false;
+    let productionStatusError = "";
+    let activeTrackerView = "board";
+    let archiveTargetId = null;
     let editingId = null;
     let editingModelFile = null;
     let session = null;
@@ -284,6 +439,7 @@
     let isBusinessMember = false;
     let isOperator = false;
     let paymentOnlyMode = false;
+    let paymentDetailsExpanded = false;
     let fullModelAvailable = false;
     let paymentLedgerAvailable = false;
     let paymentLedgerError = "";
@@ -291,11 +447,67 @@
     const inquiryConversionsInProgress = new Set();
     let pendingPaymentRequestId = null;
     let paymentRequestInFlight = false;
+    let editingQuotationId = null;
+    let quotationDraftItems = [];
+    let quotationSaveInFlight = false;
     let loadedCustomerInquiries = [];
     let inquirySignedFiles = new Map();
     let inquiryCleanupPendingCount = 0;
     let inquiryCleanupStatusError = "";
     const expandedInquiryIds = new Set();
+    const workflowUpdatesInFlight = new Set();
+    function updateInquiryCountNotification(inquiries, status = "loaded") {
+      inquiryCountBadge.classList.remove("is-error");
+      if (status === "unavailable") {
+        inquiryCountBadge.hidden = true;
+        inquiryCountBadge.textContent = "";
+        inquiryCountBadge.removeAttribute("title");
+        inquiriesViewButton.setAttribute("aria-label", "Inquiries");
+        inquiryCountAnnouncement.textContent = "";
+        return;
+      }
+      if (status === "error") {
+        inquiryCountBadge.hidden = false;
+        inquiryCountBadge.textContent = "!";
+        inquiryCountBadge.title = "Open inquiry count unavailable";
+        inquiryCountBadge.classList.add("is-error");
+        inquiriesViewButton.setAttribute("aria-label", "Inquiries, count unavailable");
+        inquiryCountAnnouncement.textContent = "Open inquiry count unavailable.";
+        return;
+      }
+      const openCount = inquiries.filter((inquiry) => ["new", "reviewing"].includes(inquiry.status)).length;
+      inquiryCountBadge.hidden = openCount === 0;
+      inquiryCountBadge.textContent = openCount > 99 ? "99+" : String(openCount);
+      inquiryCountBadge.title = `${openCount} open ${openCount === 1 ? "inquiry" : "inquiries"}`;
+      inquiriesViewButton.setAttribute("aria-label", `Inquiries, ${openCount} open ${openCount === 1 ? "inquiry" : "inquiries"}`);
+      inquiryCountAnnouncement.textContent = openCount
+        ? `${openCount} open ${openCount === 1 ? "inquiry" : "inquiries"}.`
+        : "No open inquiries.";
+    }
+    function syncTrackerViews() {
+      if (activeTrackerView === "inquiries" && !isBusinessMember) activeTrackerView = "board";
+      if (activeTrackerView === "archived" && !workflowFieldsAvailable) activeTrackerView = "board";
+      trackerViewButtons.forEach((button) => {
+        const selected = button.dataset.trackerView === activeTrackerView;
+        button.setAttribute("aria-pressed", String(selected));
+        button.classList.toggle("secondary", !selected);
+        if (button.dataset.trackerView === "inquiries") button.disabled = !isBusinessMember;
+      });
+      archivedViewButton.disabled = !workflowFieldsAvailable;
+      trackerWorkspace.hidden = activeTrackerView === "inquiries";
+      inquiryQueuePanel.hidden = activeTrackerView !== "inquiries" || !isBusinessMember;
+      trackerWorkflowNote.textContent = workflowFieldsAvailable
+        ? ""
+        : `Archive, production checklist, and delivery tracking are unavailable (${workflowFieldsError || "schema check failed"}). Verify 20261204000000_customer_tracker_workflow_archive.sql and database access; this page never applies migrations automatically.`;
+    }
+    function setTrackerView(view) {
+      if (view === "inquiries" && !isBusinessMember) return;
+      if (view === "archived" && !workflowFieldsAvailable) return;
+      activeTrackerView = view;
+      syncTrackerViews();
+      renderTrackers();
+      if (view === "inquiries") loadCustomerInquiries();
+    }
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
     const normalizeMatch = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
     const quotationTotal = (quotation) => (quotation.items || []).reduce((total, item) => total + Number(item.qty || 0) * Number(item.price || 0), 0);
@@ -416,14 +628,36 @@
         frame.remove();
       }
     }
+    function trackerStageFromRow(row) {
+      if (productionStatusAvailable && row.stage === "In production") {
+        const quotedAmount = Number(row.quoted_amount || 0);
+        const paidAmount = Number(row.paid_amount || 0);
+        return quotedAmount > 0 && paidAmount + 0.01 >= quotedAmount
+          ? "Paid Fullpayment"
+          : "Paid Downpayment";
+      }
+      return LEGACY_STAGE_MAP[row.stage] || row.stage;
+    }
+    function trackerProductionStatusFromRow(row) {
+      if (PRODUCTION_STATUSES.includes(row.production_status)) return row.production_status;
+      if (row.stage === "In production") return "In production";
+      if (["For delivery", "Completed"].includes(row.stage)) return "Completed";
+      return "Pending";
+    }
     const trackerFromRow = (row) => ({
       id: row.id,
       customer: row.customer_name,
       contact: row.customer_contact || "",
       project: row.project_name,
-      stage: LEGACY_STAGE_MAP[row.stage] || row.stage,
+      stage: trackerStageFromRow(row),
+      productionStatus: trackerProductionStatusFromRow(row),
       date: row.target_date || "",
       notes: row.notes || "",
+      archivedAt: row.archived_at || "",
+      archiveReason: row.archive_reason || "",
+      productionChecklist: Array.isArray(row.production_checklist) ? row.production_checklist : [],
+      deliveryMethod: row.delivery_method || "",
+      deliveryReference: row.delivery_reference || "",
       modelFile: row.model_file_path ? { path: row.model_file_path, name: row.model_file_name, url: row.model_file_url } : null,
       quotation: row.quotation || null,
       paidAmount: Number(row.paid_amount || 0),
@@ -443,12 +677,36 @@
       trackerLoadStatus = "loading";
       trackerLoadError = "";
       trackerLoadWarning = "";
+      const { error: workflowSchemaError } = await supabaseClient
+        .from("customer_trackers")
+        .select("archived_at,archive_reason,production_checklist,delivery_method,delivery_reference")
+        .limit(1);
+      workflowFieldsAvailable = !workflowSchemaError;
+      workflowFieldsError = workflowSchemaError?.message || "";
+      const { error: productionStatusSchemaError } = await supabaseClient
+        .from("customer_trackers")
+        .select("production_status")
+        .limit(1);
+      productionStatusAvailable = !productionStatusSchemaError;
+      productionStatusError = productionStatusSchemaError?.message || "";
+      const legacyStageFilter = [...stageFilter.options].find((option) => option.dataset.legacyProductionStage !== undefined);
+      if (legacyStageFilter) {
+        legacyStageFilter.hidden = productionStatusAvailable;
+        if (productionStatusAvailable && stageFilter.value === legacyStageFilter.value) stageFilter.value = "";
+      }
+      syncTrackerViews();
+      updateTrackerEditorPermissions();
       renderTrackers();
       await detectFullModel();
       const { data, error } = await supabaseClient.from("customer_trackers").select("*").order("target_date", { ascending:true, nullsFirst:false }).order("created_at", { ascending:false });
       if (error) {
         trackers = [];
         setTrackerLoadError(`Could not load customer trackers: ${error.message}`);
+        return false;
+      }
+      if (workflowFieldsAvailable && (data || []).some((row) => !Array.isArray(row.production_checklist))) {
+        trackers = [];
+        setTrackerLoadError("Production checklist data is invalid. No tracker changes were loaded.");
         return false;
       }
       paymentLedgerAvailable = false;
@@ -505,12 +763,15 @@
       }
       const latestQuotation = new Map();
       const latestQuotationByMatch = new Map();
+      const activeTrackerIds = new Set((data || []).filter((row) => !row.archived_at).map((row) => row.id));
       (quotations || []).forEach((quotation) => {
         if (quotation.tracker_id && !latestQuotation.has(quotation.tracker_id)) {
           latestQuotation.set(quotation.tracker_id, quotation);
         }
         const matchKey = `${normalizeMatch(quotation.customer_name)}|${normalizeMatch(quotation.project_name)}`;
-        if (!latestQuotationByMatch.has(matchKey)) latestQuotationByMatch.set(matchKey, quotation);
+        if ((!quotation.tracker_id || activeTrackerIds.has(quotation.tracker_id)) && !latestQuotationByMatch.has(matchKey)) {
+          latestQuotationByMatch.set(matchKey, quotation);
+        }
       });
       const signedFileUrls = new Map();
       await Promise.all((data || []).filter((row) => row.model_file_path).map(async (row) => {
@@ -561,7 +822,7 @@
       const customer = normalizeMatch(customerInput.value);
       const linkedTracker = trackers.find((tracker) => tracker.id === editingId);
       if (linkedTracker?.quotedAmount) return linkedTracker.quotedAmount;
-      const quotation = trackers.find((tracker) =>
+      const quotation = trackers.find((tracker) => !tracker.archivedAt &&
         normalizeMatch(tracker.customer) === customer &&
         normalizeMatch(tracker.project) === project
       )?.quotation;
@@ -587,22 +848,17 @@
     function updatePaymentControls() {
       const quotedAmount = currentQuotedAmount();
       const amount = Number(paymentAmountInput.value || 0);
-      [...paymentTypeInput.options].forEach((option) => {
-        if (option.hasAttribute("data-admin-only")) option.disabled = !isAdmin;
-      });
-      if (paymentTypeInput.selectedOptions[0]?.disabled) paymentTypeInput.value = "payment";
-      recordPaymentButton.disabled = !session
+      const controlsDisabled = !session
         || !editingId
         || paymentRequestInFlight
         || !paymentLedgerAvailable
         || !Number.isFinite(amount)
         || amount <= 0
-        || !paymentDateInput.value
-        || (paymentTypeInput.value !== "payment" && !paymentNotesInput.value.trim())
-        || (paymentTypeInput.value === "payment" && !quotedAmount)
-        || (paymentTypeInput.value !== "payment" && !isAdmin);
+        || !paymentDateInput.value;
+      recordPaymentButton.disabled = controlsDisabled || !quotedAmount;
+      recordRefundButton.hidden = !isAdmin;
+      recordRefundButton.disabled = controlsDisabled || !isAdmin || !paymentNotesInput.value.trim();
       paymentAmountInput.disabled = !session || !editingId || !paymentLedgerAvailable;
-      paymentTypeInput.disabled = !session || !editingId || !paymentLedgerAvailable;
       paymentDateInput.disabled = !session || !editingId || !paymentLedgerAvailable;
       paymentMethodInput.disabled = !session || !editingId || !paymentLedgerAvailable;
       paymentReferenceInput.disabled = !session || !editingId || !paymentLedgerAvailable;
@@ -616,41 +872,98 @@
           : !editingId
             ? "Save the tracker and its quotation before recording payments."
             : !isAdmin
-              ? "Operators can record payments; refunds and adjustments require an admin."
+              ? "Operators can record payments. Refunds require an admin."
             : "";
       paymentStatus.className = `drive-status${paymentLedgerError || !fullModelAvailable ? " error" : ""}`;
     }
     function updateTrackerEditorPermissions() {
       const lockTrackerFields = !session || paymentOnlyMode || (editingId && !isAdmin);
-      [customerInput, customerContactInput, projectInput, stageInput, dateInput, modelFileInput, notesInput].forEach((control) => {
+      [customerInput, customerContactInput, projectInput, stageInput, productionStatusInput, dateInput, deliveryMethodInput, deliveryReferenceInput, modelFileInput, notesInput].forEach((control) => {
         control.disabled = Boolean(lockTrackerFields);
       });
+      deliveryMethodInput.disabled = Boolean(lockTrackerFields || !workflowFieldsAvailable);
+      deliveryReferenceInput.disabled = Boolean(lockTrackerFields || !workflowFieldsAvailable);
+      const paidAmount = Number(trackers.find((tracker) => tracker.id === editingId)?.paidAmount || 0);
+      productionStatusInput.disabled = Boolean(lockTrackerFields || !productionStatusAvailable || !editingId || paidAmount <= 0);
       saveButton.disabled = !session || Boolean(paymentOnlyMode || (editingId && !isAdmin));
       saveButton.hidden = paymentOnlyMode;
+      updateStageChoiceButtons();
+      updateStageDetails();
     }
+    function updateStageChoiceButtons() {
+      stageChoiceButtons.forEach((button) => {
+        const option = [...stageInput.options].find((item) => item.value === button.dataset.stageChoice);
+        const legacyProductionStage = button.dataset.stageChoice === "In production";
+        button.hidden = legacyProductionStage && productionStatusAvailable;
+        button.disabled = Boolean(stageInput.disabled || !option || option.disabled);
+        button.setAttribute("aria-pressed", String(button.dataset.stageChoice === stageInput.value));
+      });
+    }
+    function updateStageDetails() {
+      const paymentStage = ["Paid Downpayment", "Paid Fullpayment"].includes(stageInput.value);
+      const currentTracker = trackers.find((tracker) => tracker.id === editingId);
+      const paidAmount = Number(currentTracker?.paidAmount || 0);
+      const productionStatus = productionStatusInput.value || currentTracker?.productionStatus || "Pending";
+      const canShowProductionStatus = Boolean(editingId && (paidAmount > 0 || productionStatus !== "Pending"));
+      paymentDetailsPanel.hidden = !(paymentOnlyMode || paymentStage || paymentDetailsExpanded);
+      paymentDetailsToggle.hidden = !editingId || paymentOnlyMode || paymentStage;
+      paymentDetailsToggle.textContent = paymentDetailsExpanded ? "Hide payment tools" : "Show payment tools";
+      productionStatusPanel.hidden = paymentOnlyMode || !canShowProductionStatus;
+      productionStatusInput.disabled = Boolean(!session || !isAdmin || !editingId || !productionStatusAvailable || paidAmount <= 0);
+      productionStatusHelp.textContent = !productionStatusAvailable
+        ? `Production status is unavailable until ${productionStatusError || "the production-status migration is applied"}. Existing stage controls remain available.`
+        : "Use Pending before work starts, In production while work is underway, and Completed when finished. Full payment is still required before For delivery.";
+      deliveryDetailsPanel.hidden = paymentOnlyMode || !["For delivery", "Completed"].includes(stageInput.value);
+      modelFileField.hidden = paymentOnlyMode || !["For delivery", "Completed"].includes(stageInput.value)
+        && !(productionStatusAvailable && ["In production", "Completed"].includes(productionStatus))
+        && !(!productionStatusAvailable && stageInput.value === "In production");
+      const guidance = {
+        "Inquiry":"Capture customer and project details. Save the tracker before adding a quotation.",
+        "Quotation Sent":"Manage quotation amounts and revisions from the project's quotation section.",
+        "Paid Downpayment":"Record any deposit not already in payment history below. Production status is managed separately.",
+        "Paid Fullpayment":"Record any remaining payment below. Production status is managed separately.",
+        "In production":"Legacy production stage. Use Production status after applying its migration.",
+        "For delivery":"Confirm production is complete and payment is settled, then add delivery details.",
+        "Completed":"Confirm delivery and full payment before saving this stage."
+      };
+      stageGuidance.textContent = paymentOnlyMode
+        ? "Record actual payment details below. This does not change the project stage."
+        : ["For delivery", "Completed"].includes(stageInput.value) && !workflowFieldsAvailable
+          ? `${guidance[stageInput.value]} Delivery details are unavailable until the workflow migration is applied.`
+          : guidance[stageInput.value] || "";
+    }
+    updateStageOptions();
     function updateStageOptions() {
       const paidAmount = Number(trackers.find((tracker) => tracker.id === editingId)?.paidAmount || 0);
       const quotedAmount = currentQuotedAmount();
       const hasPayment = paidAmount > 0;
       const fullyPaid = quotedAmount > 0 && paidAmount >= quotedAmount;
       const currentStage = trackers.find((tracker) => tracker.id === editingId)?.stage;
+      const productionStatus = productionStatusInput.value || trackers.find((tracker) => tracker.id === editingId)?.productionStatus || "Pending";
       const allowedStages = {
         "Inquiry": !editingId || currentStage === "Inquiry",
         "Quotation Sent": quotedAmount > 0 || currentStage === "Quotation Sent",
-        "Paid Downpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment"].includes(currentStage),
-        "Paid Fullpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage),
-        "In production": hasPayment && ["Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage),
-        "For delivery": fullyPaid && ["Paid Fullpayment", "In production", "For delivery"].includes(currentStage),
+        "Paid Downpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment", ...(!productionStatusAvailable ? ["In production"] : [])].includes(currentStage),
+        "Paid Fullpayment": quotedAmount > 0 && ["Quotation Sent", "Paid Downpayment", "Paid Fullpayment", ...(!productionStatusAvailable ? ["In production"] : [])].includes(currentStage),
+        "In production": !productionStatusAvailable && hasPayment && ["Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage),
+        "For delivery": fullyPaid && (productionStatusAvailable
+          ? productionStatus === "Completed" && ["Paid Fullpayment", "For delivery"].includes(currentStage)
+          : ["Paid Fullpayment", "In production", "For delivery"].includes(currentStage)),
         "Completed": fullyPaid && ["For delivery", "Completed"].includes(currentStage)
       };
       [...stageInput.options].forEach((option) => {
-        option.disabled = option.value !== currentStage && !allowedStages[option.value];
+        const legacyProductionStage = option.dataset.legacyProductionStage !== undefined;
+        option.hidden = legacyProductionStage && productionStatusAvailable;
+        option.disabled = legacyProductionStage && productionStatusAvailable
+          || option.value !== currentStage && !allowedStages[option.value];
       });
       if (stageInput.options[stageInput.selectedIndex]?.disabled) {
         stageInput.value = currentStage && allowedStages[currentStage] ? currentStage : "Inquiry";
       }
       updatePaymentSummary();
       updateProgressFromStage();
+      updateStageChoiceButtons();
+      updateStageDetails();
     }
     function updateProgressFromStage() {
       const progress = stageProgress(stageInput.value);
@@ -666,6 +979,7 @@
       isAdmin = false;
       isBusinessMember = false;
       isOperator = false;
+      updateInquiryCountNotification([], "unavailable");
       const loggedIn = Boolean(session);
       [...trackerEditor.querySelectorAll("input, select, textarea, button")].forEach((control) => {
         control.disabled = !loggedIn;
@@ -695,7 +1009,7 @@
       } else {
         resetForm();
       }
-      inquiryQueuePanel.hidden = !isBusinessMember;
+      syncTrackerViews();
       updateTrackerEditorPermissions();
       updatePaymentControls();
       renderTrackers();
@@ -715,15 +1029,18 @@
     function resetForm() {
       editingId = null;
       paymentOnlyMode = false;
+      paymentDetailsExpanded = false;
       form.reset();
       stageInput.value = "Inquiry";
       customerContactInput.value = "";
       paymentAmountInput.value = "";
-      paymentTypeInput.value = "payment";
       paymentDateInput.value = localDateValue();
       paymentMethodInput.value = "";
       paymentReferenceInput.value = "";
       paymentNotesInput.value = "";
+      deliveryMethodInput.value = "";
+      deliveryReferenceInput.value = "";
+      productionStatusInput.value = "Pending";
       pendingPaymentRequestId = null;
       updateStageOptions();
       updateProgressFromStage();
@@ -735,6 +1052,107 @@
       cancelButton.hidden = true;
       updateTrackerEditorPermissions();
       updatePaymentControls();
+    }
+    function quotationDraftTotal() {
+      return quotationDraftItems.reduce((total, item) => {
+        const quantity = Number(item.qty);
+        const unitPrice = Number(item.price);
+        return total + (Number.isFinite(quantity) && Number.isFinite(unitPrice) ? quantity * unitPrice : 0);
+      }, 0);
+    }
+    function renderQuotationItemsTable(quotation) {
+      const isEditing = editingQuotationId === quotation.id;
+      const items = isEditing
+        ? quotationDraftItems
+        : Array.isArray(quotation.items) ? quotation.items : [];
+      if (!isEditing && !items.length) return '<p class="drive-help">No item breakdown is recorded for this quotation.</p>';
+      const itemRows = items.map((item, index) => {
+        const quantity = Number(item.qty || 0);
+        const unitPrice = Number(item.price || 0);
+        const lineTotal = Number.isFinite(quantity * unitPrice) ? quantity * unitPrice : 0;
+        if (!isEditing) {
+          return `<tr><td>${escapeHtml(item.item || "—")}</td><td>${escapeHtml(item.description || "—")}</td><td>${escapeHtml(item.material || "—")}</td><td>${escapeHtml(item.qty ?? "—")}</td><td class="quote-number">${formatMoney(unitPrice)}</td><td class="quote-number">${formatMoney(lineTotal)}</td></tr>`;
+        }
+        return `<tr><td><input aria-label="Item ${index + 1}" data-quote-field="item" data-item-index="${index}" value="${escapeHtml(item.item ?? "")}"${quotationSaveInFlight ? " disabled" : ""}></td><td><input aria-label="Description for item ${index + 1}" data-quote-field="description" data-item-index="${index}" value="${escapeHtml(item.description ?? "")}"${quotationSaveInFlight ? " disabled" : ""}></td><td><input aria-label="Material for item ${index + 1}" data-quote-field="material" data-item-index="${index}" value="${escapeHtml(item.material ?? "")}"${quotationSaveInFlight ? " disabled" : ""}></td><td><input aria-label="Quantity for item ${index + 1}" data-quote-field="qty" data-item-index="${index}" type="number" min="0" step="1" value="${escapeHtml(item.qty ?? "")}"${quotationSaveInFlight ? " disabled" : ""}></td><td><input aria-label="Unit price for item ${index + 1}" data-quote-field="price" data-item-index="${index}" type="number" min="0" step="0.01" value="${escapeHtml(item.price ?? "")}"${quotationSaveInFlight ? " disabled" : ""}></td><td class="quote-number" data-quote-line-total>${formatMoney(lineTotal)}</td><td><button class="secondary" type="button" data-remove-quote-item="${index}" aria-label="Remove item ${index + 1}"${quotationSaveInFlight ? " disabled" : ""}>Remove</button></td></tr>`;
+      }).join("");
+      const total = isEditing ? quotationDraftTotal() : quotationTotal(quotation);
+      return `<div class="quote-items-scroll" role="region" aria-label="Quotation line items" tabindex="0"><table class="quote-item-table${isEditing ? " is-editing" : ""}"><caption>${isEditing ? "Edit quotation items and line amounts" : `Items in quotation ${escapeHtml(quotation.quotation_number)}`}</caption><thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Material</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Line total</th>${isEditing ? '<th scope="col">Action</th>' : ""}</tr></thead><tbody>${itemRows}</tbody><tfoot><tr><td colspan="5">${isEditing ? `<button class="secondary" type="button" data-add-quote-item="${escapeHtml(quotation.id)}"${quotationSaveInFlight ? " disabled" : ""}>Add quotation line</button> ` : ""}Quotation total</td><td class="quote-number" data-quote-total>${formatMoney(total)}</td>${isEditing ? "<td></td>" : ""}</tr></tfoot></table></div>`;
+    }
+    function trackerQuoteAmount(tracker) {
+      return Number(tracker.quotedAmount || (tracker.quotation ? quotationTotal(tracker.quotation) : 0));
+    }
+    function trackerBalance(tracker) {
+      return Math.max(trackerQuoteAmount(tracker) - Number(tracker.paidAmount || 0), 0);
+    }
+    function trackerNextStep(tracker) {
+      if (tracker.quotation?.status === "pending_acceptance") {
+        return "Review the pending quotation revision in Saved Quotations. The agreed total stays unchanged until an admin accepts it.";
+      }
+      if (tracker.stage === "Inquiry") return "Prepare and send a quotation, then move the project to Quotation Sent.";
+      if (tracker.stage === "Quotation Sent") return "Record the customer's actual payment when received. Keep quote changes in the quotation table.";
+      if (tracker.stage === "Paid Downpayment" || tracker.stage === "Paid Fullpayment") {
+        if (tracker.productionStatus === "Pending") return "Production is Pending. Set the status to In production when work starts.";
+        if (tracker.productionStatus === "In production") {
+          const tasks = tracker.productionChecklist || [];
+          const done = tasks.filter((task) => task?.done === true).length;
+          return tasks.length && done < tasks.length
+            ? `Complete the remaining production tasks (${tasks.length - done} left), then mark Production status Completed.`
+            : "Production is in progress. Mark it Completed when work is finished.";
+        }
+        return trackerBalance(tracker) > 0
+          ? "Production is complete. Collect the remaining balance before moving to For delivery."
+          : "Production is complete. Move the current stage to For delivery when ready.";
+      }
+      if (tracker.stage === "In production") {
+        const tasks = tracker.productionChecklist || [];
+        const done = tasks.filter((task) => task?.done === true).length;
+        return tasks.length && done < tasks.length
+          ? `Complete the remaining production tasks (${tasks.length - done} left), then confirm full payment before delivery.`
+          : "Confirm production is complete and the balance is paid before moving to For delivery.";
+      }
+      if (tracker.stage === "For delivery") return "Add the delivery method and reference, then mark the project Completed after hand-off.";
+      return "Project complete. Keep the payment and activity history for reference.";
+    }
+    function renderProductionChecklist(tracker) {
+      const productionStarted = ["In production", "Completed"].includes(tracker.productionStatus);
+      if (!productionStarted && !["In production", "For delivery", "Completed"].includes(tracker.stage)) return "";
+      const tasks = tracker.productionChecklist || [];
+      const completed = tasks.filter((task) => task?.done === true).length;
+      const canEdit = isAdmin && workflowFieldsAvailable && tracker.stage !== "Completed";
+      const taskRows = tasks.map((task, index) => {
+        const label = typeof task?.label === "string" ? task.label : "Invalid production task";
+        const checked = task?.done === true;
+        const taskId = typeof task?.id === "string" ? task.id : "";
+        return `<li><label><input type="checkbox" data-checklist-toggle="${escapeHtml(tracker.id)}" data-task-id="${escapeHtml(taskId)}"${checked ? " checked" : ""}${canEdit && !workflowUpdatesInFlight.has(tracker.id) ? "" : " disabled"}><span${checked ? ' class="task-complete"' : ""}>${escapeHtml(label)}</span></label>${canEdit ? `<button class="secondary" type="button" data-checklist-remove="${escapeHtml(tracker.id)}" data-task-id="${escapeHtml(taskId)}"${workflowUpdatesInFlight.has(tracker.id) ? " disabled" : ""}>Remove</button>` : ""}</li>`;
+      }).join("");
+      const editor = canEdit
+        ? `<div class="checklist-add-form"><input data-checklist-new-task aria-label="New production task for ${escapeHtml(tracker.project)}" maxlength="120" placeholder="Add a production task"${workflowUpdatesInFlight.has(tracker.id) ? " disabled" : ""}><button type="button" data-checklist-add="${escapeHtml(tracker.id)}"${workflowUpdatesInFlight.has(tracker.id) ? " disabled" : ""}>Add task</button></div>`
+        : isAdmin && tracker.stage !== "Completed" && !workflowFieldsAvailable
+          ? '<p class="drive-help">Workflow storage is unavailable; verify the migration and database access before editing tasks.</p>'
+          : "";
+      const progressValue = tasks.length ? completed : 0;
+      const progressMax = tasks.length || 1;
+      const progressLabel = tasks.length ? `${completed} of ${tasks.length} tasks complete` : "No production tasks added yet";
+      return `<section class="tracker-workflow-section" aria-label="Production checklist"><h4>Production checklist</h4><p>${escapeHtml(progressLabel)}</p><progress max="${progressMax}" value="${progressValue}" aria-label="${escapeHtml(progressLabel)}"></progress>${tasks.length ? `<ul class="production-checklist">${taskRows}</ul>` : '<p class="drive-help">Add tasks to track file preparation, printing, quality checks, and packaging.</p>'}${editor}</section>`;
+    }
+    function trackerMatchesFilters(tracker, query) {
+      const searchable = `${tracker.customer} ${tracker.contact} ${tracker.project} ${tracker.notes} ${tracker.stage} ${tracker.deliveryMethod} ${tracker.deliveryReference} ${tracker.archiveReason} ${tracker.quotation?.quotation_number || ""}`.toLowerCase();
+      if (query && !searchable.includes(query)) return false;
+      if (stageFilter.value && tracker.stage !== stageFilter.value) return false;
+      if (dueFilter.value === "no-date" && tracker.date) return false;
+      if (dueFilter.value === "overdue" && (!tracker.date || tracker.date >= localDateValue() || tracker.stage === "Completed")) return false;
+      if (dueFilter.value === "upcoming") {
+        const limit = new Date();
+        limit.setDate(limit.getDate() + 7);
+        const limitValue = `${limit.getFullYear()}-${String(limit.getMonth() + 1).padStart(2, "0")}-${String(limit.getDate()).padStart(2, "0")}`;
+        if (!tracker.date || tracker.date < localDateValue() || tracker.date > limitValue || tracker.stage === "Completed") return false;
+      }
+      const amount = trackerQuoteAmount(tracker);
+      const balance = trackerBalance(tracker);
+      if (balanceFilter.value === "outstanding" && !(amount > 0 && balance > 0)) return false;
+      if (balanceFilter.value === "settled" && !(amount > 0 && balance <= 0)) return false;
+      if (balanceFilter.value === "unquoted" && amount > 0) return false;
+      return true;
     }
     function renderTrackers() {
       if (trackerLoadStatus === "loading") {
@@ -749,30 +1167,33 @@
         trackersElement.innerHTML = `<div class="empty">Customer projects are unavailable until the data can be loaded.</div>`;
         return;
       }
+      if (activeTrackerView === "inquiries") return;
+      const showArchived = activeTrackerView === "archived";
       const query = searchInput.value.trim().toLowerCase();
-      const filtered = trackers.filter((tracker) => `${tracker.customer} ${tracker.contact} ${tracker.project} ${tracker.notes}`.toLowerCase().includes(query));
-      statusElement.textContent = trackerLoadWarning || `${trackers.length} customer project${trackers.length === 1 ? "" : "s"} saved`;
+      const allProjects = trackers.filter((tracker) => Boolean(tracker.archivedAt) === showArchived);
+      const filtered = allProjects.filter((tracker) => trackerMatchesFilters(tracker, query));
+      const recordLabel = showArchived ? "archived project" : "active project";
+      statusElement.textContent = trackerLoadWarning || `Showing ${filtered.length} of ${allProjects.length} ${recordLabel}${allProjects.length === 1 ? "" : "s"}`;
       statusElement.className = trackerLoadWarning ? "status error" : "status";
       if (!filtered.length) {
-        trackersElement.innerHTML = `<div class="empty">${trackers.length ? "No trackers match your search." : "No customer trackers yet."}</div>`;
+        const emptyText = allProjects.length
+          ? "No projects match these filters."
+          : showArchived
+            ? "No archived projects. Archive cancelled, duplicate, or test records without removing their history."
+            : "No customer trackers yet.";
+        trackersElement.innerHTML = `<div class="empty">${emptyText}</div>`;
         return;
       }
       const renderTrackerCard = (tracker) => {
         const progress = stageProgress(tracker.stage);
         const adminControls = isAdmin ? `<button class="secondary tracker-update-button" type="button" data-edit-id="${escapeHtml(tracker.id)}">Update</button>` : "";
         const modelFileLink = tracker.modelFile?.url ? `<div class="tracker-notes">Model file: <a href="${escapeHtml(tracker.modelFile.url)}" target="_blank" rel="noopener">${escapeHtml(tracker.modelFile.name || "Open model file")}</a></div>` : "";
-        const quotedAmount = tracker.quotedAmount || (tracker.quotation ? quotationTotal(tracker.quotation) : 0);
+        const quotedAmount = trackerQuoteAmount(tracker);
         const paidAmount = tracker.paidAmount || 0;
-        const balance = Math.max(quotedAmount - paidAmount, 0);
+        const balance = trackerBalance(tracker);
         const proposedAmount = tracker.quotation ? quotationTotal(tracker.quotation) : 0;
-        const quoteItems = Array.isArray(tracker.quotation?.items) ? tracker.quotation.items : [];
-        const quoteItemsTable = quoteItems.length
-          ? `<div class="quote-items-scroll" role="region" aria-label="Quotation line items" tabindex="0"><table class="quote-item-table"><caption>Items in quotation ${escapeHtml(tracker.quotation.quotation_number)}</caption><thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Material</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Line total</th></tr></thead><tbody>${quoteItems.map((item) => {
-            const quantity = Number(item.qty || 0);
-            const unitPrice = Number(item.price || 0);
-            return `<tr><td>${escapeHtml(item.item || "—")}</td><td>${escapeHtml(item.description || "—")}</td><td>${escapeHtml(item.material || "—")}</td><td>${escapeHtml(item.qty ?? "—")}</td><td class="quote-number">${formatMoney(unitPrice)}</td><td class="quote-number">${formatMoney(quantity * unitPrice)}</td></tr>`;
-          }).join("")}</tbody><tfoot><tr><td colspan="5">Quotation total</td><td class="quote-number">${formatMoney(proposedAmount)}</td></tr></tfoot></table></div>`
-          : '<p class="drive-help">No item breakdown is recorded for this quotation.</p>';
+        const isEditingQuote = tracker.quotation && editingQuotationId === tracker.quotation.id;
+        const quoteItemsTable = tracker.quotation ? renderQuotationItemsTable(tracker.quotation) : "";
         const quotationSummary = !tracker.quotation
           ? ""
           : tracker.quotation.status === "pending_acceptance"
@@ -783,7 +1204,7 @@
                 ? `Separate quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · Proposed ${formatMoney(proposedAmount)} · Current agreed total: ${formatMoney(quotedAmount)}`
                 : `Saved quotation: <strong>${escapeHtml(tracker.quotation.quotation_number)}</strong> · ${escapeHtml(tracker.quotation.quotation_date || "No date")} · ${formatMoney(quotedAmount)}`;
         const quotationActions = tracker.quotation
-          ? `<div class="quote-actions"><button type="button" class="secondary" data-download-quotation="${escapeHtml(tracker.quotation.id)}">Download PDF</button>${isOperator && fullModelAvailable ? `<button type="button" data-revise-quotation="${escapeHtml(tracker.quotation.id)}">Edit quote as new revision</button>` : ""}</div>${isOperator && fullModelAvailable ? '<p class="drive-help">Edits create a pending revision; the current agreed total and payment history stay unchanged until admin acceptance.</p>' : ""}`
+          ? `<div class="quote-actions"><button type="button" class="secondary" data-download-quotation="${escapeHtml(tracker.quotation.id)}">Download PDF</button>${isOperator && fullModelAvailable ? isEditingQuote ? `<button type="button" data-save-quotation="${escapeHtml(tracker.quotation.id)}"${quotationSaveInFlight ? " disabled" : ""}>Save revised quotation</button><button type="button" class="secondary" data-cancel-quotation-edit${quotationSaveInFlight ? " disabled" : ""}>Cancel</button>` : `<button type="button" data-edit-quotation="${escapeHtml(tracker.quotation.id)}">Edit quotation table</button>` : ""}</div>${isOperator && fullModelAvailable ? '<p class="drive-help">Quotation changes are saved as a pending revision. The agreed total and payment history stay unchanged until an admin accepts it.</p>' : ""}`
           : "";
         const quotationInfo = tracker.quotation ? `<section class="tracker-notes" aria-label="Quotation details">${quotationSummary}<br>Paid: ${formatMoney(paidAmount)} · Balance: ${formatMoney(balance)}${quoteItemsTable}${quotationActions}</section>` : "";
         const paymentTypeLabels = { payment:"Payment received", opening_balance:"Opening balance", refund:"Refund", adjustment_increase:"Adjustment increase", adjustment_decrease:"Adjustment decrease" };
@@ -798,23 +1219,53 @@
             }).join("")}</div>`
             : '<p class="drive-help">No payment entries recorded.</p>'
           : `<p class="drive-help">${escapeHtml(paymentLedgerError || "Payment ledger is not available until its migration is applied.")}</p>`;
-        const paymentHistoryPanel = `<div class="tracker-notes"><strong>Payment history</strong>${paymentHistory}</div>`;
+        const paymentHistoryPanel = `<section class="tracker-notes" aria-label="Payment history"><strong>Payment history</strong>${paymentHistory}</section>`;
         const history = tracker.auditEvents.length
-          ? `<div class="tracker-notes">Recent history: ${tracker.auditEvents.map((event) => `${escapeHtml(event.action)} · ${escapeHtml(new Date(event.changed_at).toLocaleString("en-PH"))}`).join(" | ")}</div>`
-          : "";
+          ? `<section class="tracker-workflow-section" aria-label="Recent activity"><h4>Recent activity</h4><ul class="activity-list">${tracker.auditEvents.map((event) => `<li>${escapeHtml(event.action)} · ${escapeHtml(new Date(event.changed_at).toLocaleString("en-PH"))}</li>`).join("")}</ul></section>`
+          : `<section class="tracker-workflow-section" aria-label="Recent activity"><h4>Recent activity</h4><p>No activity recorded yet.</p></section>`;
         const deleteControl = tracker.payments.length
           ? '<span class="drive-help">Delete disabled because this tracker has payment history.</span>'
           : `<button class="danger" type="button" data-delete-id="${escapeHtml(tracker.id)}">Delete</button>`;
-        const safeAdminActions = isAdmin ? `<div class="tracker-actions"><button type="button" data-edit-id="${escapeHtml(tracker.id)}">Edit</button>${deleteControl}</div>` : "";
+        const archiveControl = isAdmin && workflowFieldsAvailable
+          ? `<button class="secondary" type="button" data-archive-id="${escapeHtml(tracker.id)}">Archive</button>`
+          : "";
+        const safeAdminActions = isAdmin ? `<div class="tracker-actions"><button type="button" data-edit-id="${escapeHtml(tracker.id)}">Edit project</button>${archiveControl}${deleteControl}</div>` : "";
         const paymentAction = isOperator && !isAdmin && paymentLedgerAvailable
           ? `<button class="secondary" type="button" data-record-payment-id="${escapeHtml(tracker.id)}">Record payment</button>`
           : "";
         const customerContact = tracker.contact ? `<div class="tracker-notes"><strong>Customer contact:</strong> ${escapeHtml(tracker.contact)}</div>` : "";
+        const nextStep = `<section class="tracker-workflow-section" aria-label="Recommended next step"><h4>Recommended next step</h4><p>${escapeHtml(trackerNextStep(tracker))}</p></section>`;
+        const productionStatusBadge = productionStatusAvailable && paidAmount > 0
+          ? `<span class="production-status-badge" aria-label="Production status: ${escapeHtml(tracker.productionStatus)}">Production: ${escapeHtml(tracker.productionStatus)}</span>`
+          : "";
+        const statusStack = `<div class="tracker-status-stack"><span class="status-badge">${escapeHtml(tracker.stage)}</span>${productionStatusBadge}</div>`;
+        const delivery = ["For delivery", "Completed"].includes(tracker.stage) || tracker.deliveryMethod || tracker.deliveryReference
+          ? `<section class="tracker-workflow-section" aria-label="Delivery details"><h4>Delivery details</h4><p>${escapeHtml(tracker.deliveryMethod || "Method not recorded")}${tracker.deliveryReference ? ` · Reference: ${escapeHtml(tracker.deliveryReference)}` : ""}</p>${isAdmin && tracker.stage !== "Completed" ? '<p class="drive-help">Use Edit project to add or change delivery details.</p>' : ""}</section>`
+          : "";
         const cardSummary = tracker.stage === "Completed"
-          ? `<summary class="tracker-summary tracker-summary-completed"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div><span class="status-badge">${escapeHtml(tracker.stage)}</span></div>${adminControls}</summary>`
-          : `<summary class="tracker-summary"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div><span class="status-badge">${escapeHtml(tracker.stage)}</span></div><div class="progress-row"><span>Project progress</span><span class="progress-value">${progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>${adminControls}</summary>`;
-        return `<article class="tracker-card"><details class="tracker-details">${cardSummary}<div class="tracker-expanded"><div class="tracker-meta"><span>${tracker.date ? `Target: ${escapeHtml(tracker.date)}` : "No target date"}</span><span>Updated: ${escapeHtml(new Date(tracker.updatedAt).toLocaleDateString("en-PH"))}</span></div>${customerContact}${modelFileLink}${quotationInfo}${paymentHistoryPanel}${history}${tracker.notes ? `<div class="tracker-notes">${escapeHtml(tracker.notes)}</div>` : ""}${paymentAction}${safeAdminActions}</div></details></article>`;
+          ? `<summary class="tracker-summary tracker-summary-completed"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div>${statusStack}</div>${adminControls}</summary>`
+          : `<summary class="tracker-summary"><div class="tracker-top"><div><h3>${escapeHtml(tracker.project)}</h3><div class="tracker-customer">${escapeHtml(tracker.customer)}</div></div>${statusStack}</div><div class="progress-row"><span>Project progress</span><span class="progress-value">${progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>${adminControls}</summary>`;
+        return `<article class="tracker-card" data-tracker-id="${escapeHtml(tracker.id)}"><details class="tracker-details"${isEditingQuote ? " open" : ""}>${cardSummary}<div class="tracker-expanded"><div class="tracker-meta"><span>${tracker.date ? `Target: ${escapeHtml(tracker.date)}` : "No target date"}</span><span>Updated: ${escapeHtml(new Date(tracker.updatedAt).toLocaleDateString("en-PH"))}</span></div>${nextStep}${customerContact}${modelFileLink}${quotationInfo}${delivery}${renderProductionChecklist(tracker)}${paymentHistoryPanel}${history}${tracker.notes ? `<div class="tracker-notes">${escapeHtml(tracker.notes)}</div>` : ""}${paymentAction}${safeAdminActions}</div></details></article>`;
       };
+      if (showArchived) {
+        const rows = filtered.map((tracker) => `<tr><td><strong>${escapeHtml(tracker.project)}</strong>${escapeHtml(tracker.customer)}</td><td>${escapeHtml(tracker.stage)}</td><td>${tracker.archivedAt ? escapeHtml(new Date(tracker.archivedAt).toLocaleString("en-PH")) : "—"}</td><td>${escapeHtml(tracker.archiveReason || "No reason recorded")}</td><td>${formatMoney(trackerQuoteAmount(tracker))}</td><td>${formatMoney(tracker.paidAmount || 0)}</td><td><button class="secondary" type="button" data-restore-id="${escapeHtml(tracker.id)}"${isAdmin ? "" : " disabled"}>Restore</button></td></tr>`).join("");
+        trackersElement.innerHTML = `<div class="tracker-table-scroll" role="region" aria-label="Archived customer projects" tabindex="0"><table class="tracker-table"><caption>Archived projects retain their quotation, ledger, links, and activity history.</caption><thead><tr><th scope="col">Project / customer</th><th scope="col">Stage</th><th scope="col">Archived</th><th scope="col">Reason</th><th scope="col">Quoted</th><th scope="col">Paid</th><th scope="col">Action</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        return;
+      }
+      if (activeTrackerView === "table") {
+        const rows = filtered.map((tracker) => {
+          const actions = [
+            `<button class="secondary" type="button" data-open-id="${escapeHtml(tracker.id)}">Open details</button>`,
+            isAdmin ? `<button type="button" data-edit-id="${escapeHtml(tracker.id)}">Edit</button>` : "",
+            isAdmin && workflowFieldsAvailable ? `<button class="secondary" type="button" data-archive-id="${escapeHtml(tracker.id)}">Archive</button>` : "",
+            isOperator && !isAdmin && paymentLedgerAvailable ? `<button class="secondary" type="button" data-record-payment-id="${escapeHtml(tracker.id)}">Payment</button>` : ""
+          ].filter(Boolean).join("");
+          const productionStatus = productionStatusAvailable && tracker.paidAmount > 0 ? escapeHtml(tracker.productionStatus) : "—";
+          return `<tr><td><strong>${escapeHtml(tracker.project)}</strong>${escapeHtml(tracker.customer)}</td><td><span class="status-badge">${escapeHtml(tracker.stage)}</span></td><td>${productionStatus}</td><td>${stageProgress(tracker.stage)}%</td><td>${formatMoney(trackerQuoteAmount(tracker))}</td><td>${formatMoney(tracker.paidAmount || 0)}</td><td>${formatMoney(trackerBalance(tracker))}</td><td>${tracker.date ? escapeHtml(tracker.date) : "—"}</td><td><div class="table-actions">${actions}</div></td></tr>`;
+        }).join("");
+        trackersElement.innerHTML = `<div class="tracker-table-scroll" role="region" aria-label="Customer project table" tabindex="0"><table class="tracker-table"><caption>Choose Open details to see the full project, quotation, payment, checklist, and activity panel.</caption><thead><tr><th scope="col">Project / customer</th><th scope="col">Stage</th><th scope="col">Production status</th><th scope="col">Progress</th><th scope="col">Quoted</th><th scope="col">Paid</th><th scope="col">Balance</th><th scope="col">Target</th><th scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        return;
+      }
       trackersElement.innerHTML = STAGE_ORDER.map((stage) => {
         const stageTrackers = filtered
           .filter((tracker) => tracker.stage === stage)
@@ -829,6 +1280,137 @@
         }
         return `<section class="stage-group" data-stage="${escapeHtml(stage)}"><div class="stage-header">${stageHeading}<span>${stageTrackers.length} ${projectLabel}</span></div>${stageCards}</section>`;
       }).join("");
+    }
+    async function updateProductionChecklist(trackerId, changeTasks) {
+      if (!session || !isAdmin) {
+        statusElement.textContent = "Only an admin can update production tasks.";
+        statusElement.className = "status error";
+        return;
+      }
+      if (!workflowFieldsAvailable) {
+        statusElement.textContent = `Production task storage is unavailable: ${workflowFieldsError || "workflow fields could not be verified"}.`;
+        statusElement.className = "status error";
+        return;
+      }
+      const tracker = trackers.find((item) => item.id === trackerId);
+      if (!tracker || !(["In production", "Completed"].includes(tracker.productionStatus) || ["In production", "For delivery"].includes(tracker.stage))) return;
+      if (!tracker.updatedAt) {
+        statusElement.textContent = "This project has no update timestamp. Refresh the tracker before editing production tasks.";
+        statusElement.className = "status error";
+        return;
+      }
+      if (workflowUpdatesInFlight.has(trackerId)) return;
+      const currentTasks = (tracker.productionChecklist || []).map((task) => ({ ...task }));
+      let nextTasks;
+      try {
+        nextTasks = changeTasks(currentTasks);
+      } catch (error) {
+        statusElement.textContent = `Could not prepare production checklist changes: ${error.message}`;
+        statusElement.className = "status error";
+        return;
+      }
+      if (!Array.isArray(nextTasks) || nextTasks.length > 100 || nextTasks.some((task) =>
+        !task || typeof task.id !== "string" || !task.id || typeof task.label !== "string"
+        || !task.label.trim() || task.label.trim().length > 120 || typeof task.done !== "boolean"
+      )) {
+        statusElement.textContent = "Production tasks must have an ID, a label of 1–120 characters, and a completion state; no more than 100 tasks are allowed.";
+        statusElement.className = "status error";
+        return;
+      }
+      workflowUpdatesInFlight.add(trackerId);
+      renderTrackers();
+      let resultMessage = "";
+      let resultClass = "status";
+      let updateConfirmed = false;
+      try {
+        const { data, error } = await supabaseClient
+          .from("customer_trackers")
+          .update({ production_checklist:nextTasks })
+          .eq("id", trackerId)
+          .eq("updated_at", tracker.updatedAt)
+          .is("archived_at", null)
+          .select("id")
+          .maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!data) throw new Error("The project changed in another session or is no longer active. Refresh and retry.");
+        updateConfirmed = true;
+        if (!await loadTrackers()) throw new Error(trackerLoadError || "The project list could not be refreshed.");
+        resultMessage = "Production checklist updated.";
+      } catch (error) {
+        resultMessage = updateConfirmed
+          ? `Production checklist was updated, but the project list could not be refreshed: ${error.message}`
+          : `Could not update production checklist: ${error.message}`;
+        resultClass = "status error";
+      } finally {
+        workflowUpdatesInFlight.delete(trackerId);
+        renderTrackers();
+      }
+      statusElement.textContent = resultMessage;
+      statusElement.className = resultClass;
+    }
+    async function archiveTracker(trackerId, reason) {
+      if (!session || !isAdmin) throw new Error("Only an admin can archive a customer project.");
+      if (!workflowFieldsAvailable) throw new Error(`Archive storage is unavailable: ${workflowFieldsError || "workflow fields could not be verified"}.`);
+      const tracker = trackers.find((item) => item.id === trackerId);
+      if (!tracker || tracker.archivedAt) throw new Error("This project is no longer active. Refresh the tracker.");
+      const { data, error } = await supabaseClient
+        .from("customer_trackers")
+        .update({ archived_at:new Date().toISOString(), archive_reason:reason })
+        .eq("id", trackerId)
+        .is("archived_at", null)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("The project was already archived or changed in another session. Refresh and retry.");
+      archiveDialog.close();
+      let refreshed = false;
+      let refreshError = "";
+      try {
+        refreshed = await loadTrackers();
+        if (!refreshed) refreshError = trackerLoadError;
+      } catch (error) {
+        refreshError = error.message;
+      }
+      statusElement.textContent = refreshed
+        ? "Project archived. Its quotation, payments, inquiry links, and activity history were retained."
+        : `Project archived, but the active project list could not be refreshed${refreshError ? `: ${refreshError}` : "."}`;
+      statusElement.className = refreshed ? "status" : "status error";
+    }
+    async function restoreTracker(trackerId) {
+      if (!session || !isAdmin) {
+        statusElement.textContent = "Only an admin can restore a customer project.";
+        statusElement.className = "status error";
+        return;
+      }
+      if (!workflowFieldsAvailable) {
+        statusElement.textContent = `Archive storage is unavailable: ${workflowFieldsError || "workflow fields could not be verified"}.`;
+        statusElement.className = "status error";
+        return;
+      }
+      const restoreButton = [...trackersElement.querySelectorAll("[data-restore-id]")].find((button) => button.dataset.restoreId === trackerId);
+      if (restoreButton) restoreButton.disabled = true;
+      let restoreConfirmed = false;
+      try {
+        const { data, error } = await supabaseClient
+          .from("customer_trackers")
+          .update({ archived_at:null, archive_reason:null })
+          .eq("id", trackerId)
+          .not("archived_at", "is", null)
+          .select("id")
+          .maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!data) throw new Error("The project was already restored or changed in another session. Refresh and retry.");
+        restoreConfirmed = true;
+        if (!await loadTrackers()) throw new Error(trackerLoadError || "The project list could not be refreshed.");
+        statusElement.textContent = "Project restored to active views. Its history remains intact.";
+        statusElement.className = "status";
+      } catch (error) {
+        statusElement.textContent = restoreConfirmed
+          ? `Project restored, but the list could not be refreshed: ${error.message}`
+          : `Could not restore project: ${error.message}`;
+        statusElement.className = "status error";
+        if (restoreButton?.isConnected) restoreButton.disabled = false;
+      }
     }
     function safeInquiryReference(value) {
       if (typeof value !== "string" || !value) return null;
@@ -1060,9 +1642,21 @@
         inquiryQueueElement.innerHTML = '<div class="empty">No customer inquiries yet.</div>';
         return;
       }
+      const inquiryQuery = inquirySearchInput.value.trim().toLowerCase();
+      const selectedStatus = inquiryStatusFilter.value;
+      const filteredInquiries = inquiries.filter((inquiry) => {
+        if (selectedStatus && inquiry.status !== selectedStatus) return false;
+        const searchable = `${inquiry.customer_name} ${inquiry.contact} ${inquiry.project_name} ${inquiry.service} ${inquiry.details} ${inquiry.status}`.toLowerCase();
+        return !inquiryQuery || searchable.includes(inquiryQuery);
+      });
+      if (!filteredInquiries.length) {
+        inquiryQueueElement.innerHTML = '<div class="empty">No inquiries match these filters.</div>';
+        return;
+      }
       const statuses = [["new", "New"], ["reviewing", "Reviewing"], ["closed", "Closed"]];
       const trackersByProject = new Map();
       trackers.forEach((tracker) => {
+        if (tracker.archivedAt) return;
         const matchKey = inquiryProjectKey(tracker.customer, tracker.project);
         const matching = trackersByProject.get(matchKey) || [];
         matching.push(tracker);
@@ -1072,7 +1666,7 @@
       expandedInquiryIds.forEach((inquiryId) => {
         if (!currentInquiryIds.has(inquiryId)) expandedInquiryIds.delete(inquiryId);
       });
-      inquiries.forEach((inquiry) => {
+      filteredInquiries.forEach((inquiry) => {
         const card = document.createElement("details");
         card.className = "inquiry-card";
         const inquiryId = String(inquiry.id);
@@ -1216,6 +1810,7 @@
       loadedCustomerInquiries = [];
       inquirySignedFiles = new Map();
       if (!session || !isBusinessMember) {
+        updateInquiryCountNotification([], "unavailable");
         inquiryQueueStatus.textContent = "";
         return false;
       }
@@ -1228,11 +1823,13 @@
           .order("created_at", { ascending: false });
         if (requestNumber !== inquiryQueueRequest) return false;
         if (error) {
+          updateInquiryCountNotification([], "error");
           inquiryQueueStatus.textContent = `Could not load customer inquiries: ${error.message}`;
           inquiryQueueStatus.className = "status error";
           return false;
         }
         const inquiries = data || [];
+        updateInquiryCountNotification(inquiries);
         const signedInquiryFiles = new Map();
         const attachments = inquiries.flatMap((inquiry) => Array.isArray(inquiry.uploaded_files) ? inquiry.uploaded_files : []);
         await Promise.all(attachments.map(async (file) => {
@@ -1271,6 +1868,7 @@
         return true;
       } catch (error) {
         if (requestNumber !== inquiryQueueRequest) return false;
+        updateInquiryCountNotification([], "error");
         inquiryQueueStatus.textContent = `Could not load customer inquiries: ${error.message || "Unexpected error."}`;
         inquiryQueueStatus.className = "status error";
         return false;
@@ -1321,17 +1919,158 @@
     });
     refreshInquiriesButton.addEventListener("click", loadCustomerInquiries);
     stageInput.addEventListener("change", updateStageOptions);
+    productionStatusInput.addEventListener("change", updateStageOptions);
+    stageChoiceButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (button.disabled) return;
+        stageInput.value = button.dataset.stageChoice;
+        updateStageOptions();
+      });
+    });
+    paymentDetailsToggle.addEventListener("click", () => {
+      paymentDetailsExpanded = !paymentDetailsExpanded;
+      updateStageDetails();
+    });
     paymentAmountInput.addEventListener("input", updatePaymentControls);
-    paymentTypeInput.addEventListener("change", updatePaymentSummary);
     paymentDateInput.addEventListener("change", updatePaymentControls);
     paymentMethodInput.addEventListener("change", updatePaymentControls);
     paymentReferenceInput.addEventListener("input", updatePaymentControls);
     paymentNotesInput.addEventListener("input", updatePaymentControls);
     customerInput.addEventListener("input", updateStageOptions);
     projectInput.addEventListener("input", updateStageOptions);
-    async function recordPayment() {
+    trackersElement.addEventListener("input", (event) => {
+      const input = event.target.closest("[data-quote-field]");
+      if (!input) return;
+      const index = Number(input.dataset.itemIndex);
+      const item = quotationDraftItems[index];
+      if (!item) return;
+      item[input.dataset.quoteField] = input.value;
+      const row = input.closest("tr");
+      const quantity = Number(item.qty || 0);
+      const unitPrice = Number(item.price || 0);
+      const lineTotal = Number.isFinite(quantity * unitPrice) ? quantity * unitPrice : 0;
+      row.querySelector("[data-quote-line-total]").textContent = formatMoney(lineTotal);
+      const total = quotationDraftTotal();
+      const totalCell = input.closest("table").querySelector("[data-quote-total]");
+      if (totalCell) totalCell.textContent = formatMoney(total);
+    });
+    async function getNextQuotationNumber(year = new Date().getFullYear()) {
+      const { data, error } = await supabaseClient
+        .from("quotations")
+        .select("quotation_number")
+        .like("quotation_number", `${year}-%`)
+        .order("quotation_number", { ascending:false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`Could not read quotation numbers: ${error.message}`);
+      const highest = data ? Number(data.quotation_number.slice(5)) : 0;
+      if (!Number.isFinite(highest)) throw new Error("The latest quotation number is invalid.");
+      return `${year}-${String(highest + 1).padStart(5, "0")}`;
+    }
+    async function verifyQuotationRevisionSupport() {
+      const { error } = await supabaseClient.rpc("accept_quotation_revision", { p_quotation_id:null });
+      const expectedProbeErrors = [
+        "the quotation revision no longer exists",
+        "only active business admins can accept quotation revisions"
+      ];
+      if (error?.code === "PGRST202") {
+        throw new Error("Quotation revisions are not enabled in the connected database. Ask an administrator to apply the quotation revision migration; no quote was saved.");
+      }
+      if (!error || !expectedProbeErrors.some((message) => error.message.toLowerCase().includes(message))) {
+        throw new Error(`Could not verify quotation revision support: ${error?.message || "the capability check returned unexpectedly"}; no quote was saved.`);
+      }
+    }
+    async function saveQuotationRevision(tracker) {
+      if (!session || !isOperator) {
+        statusElement.textContent = "Sign in with an active business operator account to change this quotation.";
+        statusElement.className = "status error";
+        return;
+      }
+      if (!fullModelAvailable) {
+        statusElement.textContent = "Quotation changes require the full business-model migration.";
+        statusElement.className = "status error";
+        return;
+      }
+      const quotation = tracker?.quotation;
+      if (!quotation || quotation.id !== editingQuotationId) return;
+      quotationSaveInFlight = true;
+      let saveStatusMessage = "";
+      let saveStatusClass = "status";
+      try {
+        const items = quotationDraftItems
+          .filter((item) => [item.item, item.description, item.material, item.qty, item.price].some((value) => String(value ?? "").trim()))
+          .map((item) => {
+            const quantityText = String(item.qty ?? "").trim();
+            const priceText = String(item.price ?? "").trim();
+            if (!quantityText || !priceText) throw new Error("Enter both a quantity and unit price for every quotation line.");
+            const quantity = Number(quantityText);
+            const price = Number(priceText);
+            if (!Number.isInteger(quantity) || quantity < 0 || !Number.isFinite(price) || price < 0 || Number(price.toFixed(2)) !== price) {
+              throw new Error("Quantities must be whole non-negative numbers and unit prices must have no more than two decimal places.");
+            }
+            if (![item.item, item.description, item.material].some((value) => String(value ?? "").trim())) {
+              throw new Error("Give each quotation line an item name, description, or material.");
+            }
+            return {
+              item:String(item.item ?? "").trim(),
+              description:String(item.description ?? "").trim(),
+              material:String(item.material ?? "").trim(),
+              qty:String(quantity),
+              price:price.toFixed(2)
+            };
+          });
+        if (!items.length) throw new Error("Add at least one quotation line before saving.");
+        const quotedAmount = Number(items.reduce((total, item) => total + Number(item.qty) * Number(item.price), 0).toFixed(2));
+        if (quotedAmount > 9999999999.99) throw new Error("The quotation total exceeds the supported amount.");
+        renderTrackers();
+        statusElement.textContent = "Saving quotation revision...";
+        await verifyQuotationRevisionSupport();
+        const quotationNumber = await getNextQuotationNumber();
+        const record = {
+          quotation_number:quotationNumber,
+          project_name:quotation.project_name || tracker.project,
+          quotation_year:Number(quotationNumber.slice(0, 4)),
+          quotation_date:localDateValue(),
+          customer_name:quotation.customer_name || tracker.customer,
+          contact:quotation.contact || "",
+          address:quotation.address || "",
+          bill_to:quotation.bill_to || "",
+          ship_to:quotation.ship_to || "",
+          business_name:quotation.business_name || "",
+          business_contact:quotation.business_contact || "",
+          business_email:quotation.business_email || "",
+          items,
+          terms:Array.isArray(quotation.terms) ? quotation.terms : [],
+          payments:Array.isArray(quotation.payments) ? quotation.payments : [],
+          images:Array.isArray(quotation.images) ? quotation.images : [],
+          updated_at:new Date().toISOString()
+        };
+        const { data, error } = await supabaseClient.rpc("create_quotation_workflow", {
+          p_record:record,
+          p_quoted_amount:quotedAmount,
+          p_supersedes_id:quotation.id
+        });
+        if (error) throw new Error(`Could not save quotation revision: ${error.message}`);
+        editingQuotationId = null;
+        quotationDraftItems = [];
+        await loadTrackers();
+        saveStatusMessage = `Saved quotation ${data?.quotation_number || quotationNumber} as a pending revision. The agreed total will change only after an admin accepts it.`;
+      } catch (error) {
+        saveStatusMessage = `Could not save quotation changes: ${error.message}`;
+        saveStatusClass = "status error";
+      } finally {
+        quotationSaveInFlight = false;
+        renderTrackers();
+        if (saveStatusMessage) {
+          statusElement.textContent = saveStatusMessage;
+          statusElement.className = saveStatusClass;
+        }
+      }
+    }
+    async function recordPayment(entryType = "payment") {
+      const entryLabel = entryType === "refund" ? "Refund" : "Payment";
       if (!session || !editingId) {
-        setDriveStatus("Save the tracker before recording a payment.", "error");
+        setDriveStatus("Select a saved tracker before recording a payment or refund.", "error");
         return;
       }
       if (!paymentLedgerAvailable) {
@@ -1339,22 +2078,21 @@
         return;
       }
       const amount = Number(paymentAmountInput.value);
-      const entryType = paymentTypeInput.value;
       const tracker = trackers.find((item) => item.id === editingId);
       if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) {
-        setDriveStatus("Enter a payment amount greater than zero with no more than two decimal places.", "error");
+        setDriveStatus("Enter an amount greater than zero with no more than two decimal places.", "error");
         return;
       }
       if (!paymentDateInput.value) {
-        setDriveStatus("Choose the date of the payment entry.", "error");
+        setDriveStatus("Choose the date for this entry.", "error");
         return;
       }
-      if (entryType !== "payment" && !isAdmin) {
-        setDriveStatus("Only an admin can record refunds or payment adjustments.", "error");
+      if (entryType === "refund" && !isAdmin) {
+        setDriveStatus("Only an admin can record a refund.", "error");
         return;
       }
-      if (entryType !== "payment" && !paymentNotesInput.value.trim()) {
-        setDriveStatus("Enter a reason for this refund or adjustment.", "error");
+      if (entryType === "refund" && !paymentNotesInput.value.trim()) {
+        setDriveStatus("Enter a reason for this refund.", "error");
         return;
       }
       const requestPayload = {
@@ -1405,20 +2143,20 @@
         paymentAmountInput.value = "";
         paymentNotesInput.value = "";
         paymentReferenceInput.value = "";
-        paymentTypeInput.value = "payment";
         const confirmedAmount = Number(data?.paid_amount ?? tracker?.paidAmount ?? 0);
-        setDriveStatus(`${data?.duplicate ? "Payment request already recorded." : "Payment entry recorded."} Paid to date: ${formatMoney(confirmedAmount)}.`, "success");
+        setDriveStatus(`${data?.duplicate ? `${entryLabel} request already recorded.` : `${entryLabel} recorded.`} Paid to date: ${formatMoney(confirmedAmount)}.`, "success");
         await loadTrackers();
         updateStageOptions();
         renderTrackers();
       } catch (error) {
-        setDriveStatus(`Payment was not confirmed: ${error.message}. Retry with the same details to avoid duplicates.`, "error");
+        setDriveStatus(`${entryLabel} was not confirmed: ${error.message}. Retry with the same details to avoid duplicates.`, "error");
       } finally {
         paymentRequestInFlight = false;
         updatePaymentControls();
       }
     }
-    recordPaymentButton.addEventListener("click", recordPayment);
+    recordPaymentButton.addEventListener("click", () => recordPayment("payment"));
+    recordRefundButton.addEventListener("click", () => recordPayment("refund"));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (paymentOnlyMode) return;
@@ -1436,9 +2174,24 @@
       const hasPayment = paidAmount > 0;
       const fullyPaid = quotedAmount > 0 && paidAmount >= quotedAmount;
       const currentStage = trackers.find((tracker) => tracker.id === editingId)?.stage;
+      const currentProductionStatus = trackers.find((tracker) => tracker.id === editingId)?.productionStatus || "Pending";
+      const productionStatus = productionStatusInput.value;
       const changingStage = stage !== currentStage;
+      const changingProductionStatus = productionStatus !== currentProductionStatus;
       if (changingStage && stage === "Inquiry" && currentStage !== "Inquiry") {
         setDriveStatus("A customer tracker cannot be moved back to Inquiry.", "error");
+        return;
+      }
+      if (!PRODUCTION_STATUSES.includes(productionStatus)) {
+        setDriveStatus("Choose a valid production status.", "error");
+        return;
+      }
+      if (changingProductionStatus && !productionStatusAvailable) {
+        setDriveStatus(`Production status cannot be saved until ${productionStatusError || "its migration is applied"}.`, "error");
+        return;
+      }
+      if (productionStatus !== "Pending" && !hasPayment) {
+        setDriveStatus("Record an actual payment before setting a production status.", "error");
         return;
       }
       if (changingStage && stage === "Quotation Sent" && !quotedAmount) {
@@ -1457,12 +2210,24 @@
         setDriveStatus("Full payment must exactly match the quoted amount.", "error");
         return;
       }
-      if (changingStage && stage === "In production" && (!hasPayment || !["Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage))) {
-        setDriveStatus("Production can start only after Paid Downpayment or Paid Fullpayment.", "error");
-        return;
+      if (changingStage && stage === "In production") {
+        if (productionStatusAvailable) {
+          setDriveStatus("Production is tracked separately. Choose a Production status instead.", "error");
+          return;
+        }
+        if (!hasPayment || !["Paid Downpayment", "Paid Fullpayment", "In production"].includes(currentStage)) {
+          setDriveStatus("Production can start only after Paid Downpayment or Paid Fullpayment.", "error");
+          return;
+        }
       }
-      if (changingStage && stage === "For delivery" && (!fullyPaid || !["Paid Fullpayment", "In production", "For delivery"].includes(currentStage))) {
-        setDriveStatus("For delivery requires production to be completed and full payment.", "error");
+      const productionComplete = productionStatusAvailable
+        ? productionStatus === "Completed"
+        : ["In production", "For delivery"].includes(currentStage);
+      const deliveryStageAllowed = productionStatusAvailable
+        ? ["Paid Fullpayment", "For delivery"].includes(currentStage)
+        : ["Paid Fullpayment", "In production", "For delivery"].includes(currentStage);
+      if (changingStage && stage === "For delivery" && (!fullyPaid || !productionComplete || !deliveryStageAllowed)) {
+        setDriveStatus("For delivery requires completed production and full payment.", "error");
         return;
       }
       if (changingStage && stage === "Completed" && (!fullyPaid || !["For delivery", "Completed"].includes(currentStage))) {
@@ -1502,6 +2267,11 @@
           quoted_amount:quotedAmount,
           target_date:dateInput.value || null,
           notes:notesInput.value.trim(),
+          ...(workflowFieldsAvailable ? {
+            delivery_method:deliveryMethodInput.value || null,
+            delivery_reference:deliveryReferenceInput.value.trim() || null
+          } : {}),
+          ...(productionStatusAvailable ? { production_status:productionStatus } : {}),
           model_file_path:modelFile?.path || null,
           model_file_name:modelFile?.name || null,
           model_file_url:null,
@@ -1556,16 +2326,156 @@
       setAdminState(null);
       statusElement.textContent = "Logged out. Tracker editing is locked.";
     });
+    trackerViewButtons.forEach((button) => {
+      button.addEventListener("click", () => setTrackerView(button.dataset.trackerView));
+    });
     searchInput.addEventListener("input", renderTrackers);
+    [stageFilter, dueFilter, balanceFilter].forEach((filter) => filter.addEventListener("change", renderTrackers));
+    inquirySearchInput.addEventListener("input", () => renderCustomerInquiries(loadedCustomerInquiries, inquirySignedFiles));
+    inquiryStatusFilter.addEventListener("change", () => renderCustomerInquiries(loadedCustomerInquiries, inquirySignedFiles));
+    cancelArchiveButton.addEventListener("click", () => archiveDialog.close());
+    archiveDialog.addEventListener("close", () => { archiveTargetId = null; });
+    archiveForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const details = archiveReasonDetails.value.trim();
+      if (!archiveTargetId || !details) {
+        statusElement.textContent = "Choose an archive reason and enter a short explanation.";
+        statusElement.className = "status error";
+        archiveReasonDetails.focus();
+        return;
+      }
+      const reason = `${archiveReasonCategory.value}: ${details}`;
+      confirmArchiveButton.disabled = true;
+      try {
+        await archiveTracker(archiveTargetId, reason);
+      } catch (error) {
+        statusElement.textContent = `Could not archive project: ${error.message}`;
+        statusElement.className = "status error";
+      } finally {
+        confirmArchiveButton.disabled = false;
+      }
+    });
+    trackersElement.addEventListener("change", (event) => {
+      const checkbox = event.target.closest("[data-checklist-toggle]");
+      if (!checkbox) return;
+      const trackerId = checkbox.dataset.checklistToggle;
+      const taskId = checkbox.dataset.taskId;
+      const checked = checkbox.checked;
+      updateProductionChecklist(trackerId, (tasks) => {
+        let found = false;
+        const nextTasks = tasks.map((task) => {
+          if (task.id !== taskId) return task;
+          found = true;
+          return { ...task, done:checked };
+        });
+        if (!found) throw new Error("The selected task no longer exists. Refresh and retry.");
+        return nextTasks;
+      });
+    });
     trackersElement.addEventListener("click", async (event) => {
-      const reviseButton = event.target.closest("[data-revise-quotation]");
-      if (reviseButton) {
-        if (!isOperator || !fullModelAvailable) {
-          statusElement.textContent = "Sign in with an active business operator account to revise this quotation.";
+      const openDetailsButton = event.target.closest("[data-open-id]");
+      if (openDetailsButton) {
+        const trackerId = openDetailsButton.dataset.openId;
+        setTrackerView("board");
+        window.requestAnimationFrame(() => {
+          const article = [...trackersElement.querySelectorAll("article[data-tracker-id]")].find((item) => item.dataset.trackerId === trackerId);
+          const details = article?.querySelector(".tracker-details");
+          if (!details) return;
+          details.open = true;
+          article.scrollIntoView({ behavior:"smooth", block:"center" });
+        });
+        return;
+      }
+      const archiveButton = event.target.closest("[data-archive-id]");
+      if (archiveButton) {
+        if (!session || !isAdmin || !workflowFieldsAvailable) {
+          statusElement.textContent = "Only an admin with the Customer Tracker workflow migration can archive projects.";
           statusElement.className = "status error";
           return;
         }
-        window.location.href = `quotation-maker.html?revise=${encodeURIComponent(reviseButton.dataset.reviseQuotation)}`;
+        archiveTargetId = archiveButton.dataset.archiveId;
+        archiveReasonCategory.value = "";
+        archiveReasonDetails.value = "";
+        archiveDialog.showModal();
+        archiveReasonDetails.focus();
+        return;
+      }
+      const restoreButton = event.target.closest("[data-restore-id]");
+      if (restoreButton) {
+        await restoreTracker(restoreButton.dataset.restoreId);
+        return;
+      }
+      const addTaskButton = event.target.closest("[data-checklist-add]");
+      if (addTaskButton) {
+        const addForm = addTaskButton.closest(".checklist-add-form");
+        const input = addForm?.querySelector("[data-checklist-new-task]");
+        const label = input?.value.trim() || "";
+        if (!label || label.length > 120) {
+          statusElement.textContent = "Enter a production task between 1 and 120 characters.";
+          statusElement.className = "status error";
+          input?.focus();
+          return;
+        }
+        const trackerId = addTaskButton.dataset.checklistAdd;
+        const tracker = trackers.find((item) => item.id === trackerId);
+        if ((tracker?.productionChecklist || []).length >= 100) {
+          statusElement.textContent = "A project can have at most 100 production tasks.";
+          statusElement.className = "status error";
+          return;
+        }
+        updateProductionChecklist(trackerId, (tasks) => [...tasks, { id:crypto.randomUUID(), label, done:false }]);
+        return;
+      }
+      const removeTaskButton = event.target.closest("[data-checklist-remove]");
+      if (removeTaskButton) {
+        const trackerId = removeTaskButton.dataset.checklistRemove;
+        const taskId = removeTaskButton.dataset.taskId;
+        updateProductionChecklist(trackerId, (tasks) => {
+          if (!tasks.some((task) => task.id === taskId)) throw new Error("The selected task no longer exists. Refresh and retry.");
+          return tasks.filter((task) => task.id !== taskId);
+        });
+        return;
+      }
+      const editQuotationButton = event.target.closest("[data-edit-quotation]");
+      if (editQuotationButton) {
+        if (!session || !isOperator || !fullModelAvailable) {
+          statusElement.textContent = "Sign in with an active business operator account to edit this quotation.";
+          statusElement.className = "status error";
+          return;
+        }
+        const tracker = trackers.find((item) => item.quotation?.id === editQuotationButton.dataset.editQuotation);
+        if (!tracker) return;
+        editingQuotationId = tracker.quotation.id;
+        quotationDraftItems = Array.isArray(tracker.quotation.items) && tracker.quotation.items.length
+          ? tracker.quotation.items.map((item) => ({ ...item }))
+          : [{}];
+        renderTrackers();
+        return;
+      }
+      const cancelQuotationButton = event.target.closest("[data-cancel-quotation-edit]");
+      if (cancelQuotationButton) {
+        editingQuotationId = null;
+        quotationDraftItems = [];
+        renderTrackers();
+        return;
+      }
+      const addQuoteItemButton = event.target.closest("[data-add-quote-item]");
+      if (addQuoteItemButton && addQuoteItemButton.dataset.addQuoteItem === editingQuotationId) {
+        quotationDraftItems.push({});
+        renderTrackers();
+        return;
+      }
+      const removeQuoteItemButton = event.target.closest("[data-remove-quote-item]");
+      if (removeQuoteItemButton) {
+        const itemIndex = Number(removeQuoteItemButton.dataset.removeQuoteItem);
+        quotationDraftItems.splice(itemIndex, 1);
+        renderTrackers();
+        return;
+      }
+      const saveQuotationButton = event.target.closest("[data-save-quotation]");
+      if (saveQuotationButton) {
+        const tracker = trackers.find((item) => item.quotation?.id === saveQuotationButton.dataset.saveQuotation);
+        await saveQuotationRevision(tracker);
         return;
       }
       const downloadButton = event.target.closest("[data-download-quotation]");
@@ -1589,12 +2499,15 @@
         const tracker = trackers.find((item) => item.id === editButton.dataset.editId);
         if (!tracker) return;
         editingId = tracker.id;
+        paymentDetailsExpanded = false;
         customerInput.value = tracker.customer;
         customerContactInput.value = tracker.contact;
         projectInput.value = tracker.project;
         stageInput.value = tracker.stage;
+        productionStatusInput.value = tracker.productionStatus;
+        deliveryMethodInput.value = tracker.deliveryMethod;
+        deliveryReferenceInput.value = tracker.deliveryReference;
         paymentAmountInput.value = "";
-        paymentTypeInput.value = "payment";
         paymentDateInput.value = localDateValue();
         paymentMethodInput.value = "";
         paymentReferenceInput.value = "";
@@ -1623,11 +2536,14 @@
         if (!tracker || !isOperator || isAdmin) return;
         editingId = tracker.id;
         paymentOnlyMode = true;
+        paymentDetailsExpanded = false;
         customerInput.value = tracker.customer;
         projectInput.value = tracker.project;
         stageInput.value = tracker.stage;
+        productionStatusInput.value = tracker.productionStatus;
+        deliveryMethodInput.value = tracker.deliveryMethod;
+        deliveryReferenceInput.value = tracker.deliveryReference;
         paymentAmountInput.value = "";
-        paymentTypeInput.value = "payment";
         paymentDateInput.value = localDateValue();
         paymentMethodInput.value = "";
         paymentReferenceInput.value = "";

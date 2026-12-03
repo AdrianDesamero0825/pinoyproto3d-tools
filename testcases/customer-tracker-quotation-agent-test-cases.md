@@ -94,10 +94,24 @@ Expected: DB rejects, UI explains, all tracker/quote/ledger rows remain.
 Expected: UI should pre-disable/explain; if RPC rejects, error visible and no partial change.
 ### TRK-015 — Quotation item breakdown
 Use a local-only LoRaCTS fixture with a current agreed total of PHP 2,060 and a pending quote containing 3D modelling (qty 1, PHP 1,700) and 3D printing (qty 1, PHP 487). Expected: both rows and their line totals render, proposed total is PHP 2,187, and current agreed total remains PHP 2,060 until admin acceptance; long tables remain horizontally usable on mobile and text renders safely.
-### TRK-016 — Revise and download from tracker
-As operator/admin open the linked quotation, revise it, then download its PDF. Expected: revision form is prefilled, the original quote remains unchanged pending acceptance, and the PDF matches the selected quotation; viewers cannot revise.
+### TRK-016 — Edit quotation and download from tracker
+As operator/admin edit the linked quotation directly in the Customer Tracker table, save a revised quote, then download it. Expected: the edited items appear in a new pending revision, the original quote and agreed tracker total remain unchanged until admin acceptance, and the PDF matches the selected quotation; viewers cannot edit.
 ### TRK-017 — Revision migration unavailable
 Run the revision flow against a database where `accept_quotation_revision` is not installed. Expected: the UI explains that the revision migration is required before saving; the quotation workflow RPC is not called, and no quote, tracker, or payment row changes.
+### TRK-018 — Quotation adjustments stay out of payment history
+As operator add or edit a quotation line as an adjustment in the Customer Tracker table. Expected: the revised total updates in the table, saving creates a pending quotation revision, and no payment-ledger row is created; payment recording has no record-type selector, while admins can still record an actual refund separately.
+### TRK-019 — Project views and filters
+As a business member switch between Board and Table, search by customer/project/contact/quotation, and combine stage, due-date, and balance filters. Expected: both views show the same matching active trackers, counts update accurately, and filtering performs no database writes.
+### TRK-020 — Consolidated project details
+Open a project from either view. Expected: the detail panel shows the recommended next step, current quotation and accepted total, append-only payment history, recent activity, production tasks where applicable, and delivery details without changing ledger values.
+### TRK-021 — Inquiry view filters
+As an active business member open Inquiries and filter by search text/status. Expected: inquiry rows and signed file access are unchanged; empty, filtered-empty, and load-error states remain distinguishable.
+### TRK-022 — Production checklist
+With the workflow migration installed, an admin can add, complete, and remove production tasks; a stale concurrent update is rejected with a refresh message. Expected: tasks persist, the completion count is correct, no payment or quotation row changes, and non-admins cannot update tasks.
+### TRK-023 — Archive and restore
+With the workflow migration installed, archive a tracker that has payment history using each reason category, then restore it. Expected: active views hide it, Archived shows the reason/date, and restore returns it to active views while every payment, quotation, linked inquiry, and audit event remains unchanged; viewers/operators cannot archive or restore.
+### TRK-024 — Delivery details
+With the workflow migration installed, an admin saves a delivery method and reference on an eligible tracker. Expected: values persist and display in the detail view, values over database limits are rejected visibly, and no stage or payment amount changes.
 
 ## C. Stage transitions
 Run against clean fixtures. Record stage, quote amount, paid total, and ledger count before/after each attempt.
@@ -120,10 +134,10 @@ Expected: blocked, unchanged.
 Expected: allowed within documented currency precision/tolerance; balance zero.
 ### STG-009 — Overpayment
 Expected: payment and stage claim rejected; totals unchanged.
-### STG-010 — Start production without payment
-Expected: blocked.
-### STG-011 — Start production from each permitted paid stage
-Expected: allowed only from configured predecessor states; progress/history correct.
+### STG-010 — Set production status without payment
+Expected: blocked; an unpaid tracker remains Pending and the main stage is unchanged.
+### STG-011 — Change production status after downpayment or fullpayment
+With the production-status migration installed, set Pending, In production, and Completed after either paid stage. Expected: status saves independently without changing the main stage, quotation, or ledger; For delivery remains blocked until production is Completed and payment is full.
 ### STG-012 — Skip to delivery/completed
 Expected: blocked when required stages/payment are missing.
 ### STG-013 — For delivery before full payment
@@ -141,7 +155,7 @@ Expected: valid admin update succeeds without new payment or total change.
 ### STG-019 — Payment/refund changes stage eligibility
 Expected: eligibility recalculates from fresh ledger data, not stale cache.
 ### STG-020 — Progress rendering
-Check each configured percentage, stage grouping, search, completed records. Expected: stage progress is not presented as a financial fact.
+Check each configured stage percentage, production-status display, stage grouping, search, and completed records. Expected: production status is distinct from stage progress, which is not presented as a financial fact.
 
 ## D. Quotation Maker input, rendering, and save
 
